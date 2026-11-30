@@ -1,4 +1,4 @@
-/* Tresza's Training — 3D lesson figure.
+/* Palangga Pilates — 3D lesson figure.
  * A skinned MakeHuman model (model/tresza_mh.json) whose bones follow the same pose
  * angles as the 2D figure in figure.js. Same API as Figure.mount: returns
  * { setPaused, stop }. Figure3D.preload() starts the loading and first-time work quietly
