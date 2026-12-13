@@ -45,6 +45,13 @@ body {
 main { max-width: 520px; margin: 0 auto; padding: 16px; }
 header { display: flex; align-items: center; gap: 12px; margin: 8px 0 16px; }
 header img { width: 48px; height: 48px; border-radius: 12px; }
+header .icon-btn { margin-left: auto; margin-right: -8px; }
+.icon-btn { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: none; background: none; border-radius: 50%; color: var(--muted); }
+.back { border: none; background: none; padding: 8px 0; min-height: 44px; color: var(--muted); font-weight: 600; }
+.view-title { font-size: 24px; margin: 4px 0 16px; }
+.note a { color: inherit; }
+.method p { margin: 0 0 12px; }
+.method .sum { background: var(--bg); border-radius: 12px; padding: 10px 12px; }
 h1 { font-size: 22px; margin: 0; line-height: 1.2; font-weight: 600; }
 .tagline { margin: 0; font-size: 13px; color: var(--muted); }
 h2 { font-size: 17px; margin: 0 0 12px; font-weight: 600; }
@@ -92,6 +99,8 @@ input[type=number] { width: 80px; }
 .day.ovulation { background: var(--ovulation); color: var(--ovulation-text); }
 .day.luteal { background: var(--luteal); color: var(--luteal-text); }
 .day.maybe, .sw.maybe { background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--period) 45%, transparent) 0 3px, transparent 3px 7px); }
+.day.possible, .sw.possible { outline: 2px dashed var(--mark); outline-offset: -2px; }
+.tip { font-size: 14px; margin-top: 12px; }
 .day.fertile { box-shadow: inset 0 0 0 3.5px var(--mark); }
 .day.peak::after { content: ""; position: absolute; bottom: 5px; left: 50%; margin-left: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--mark); }
 .day.pms::before { content: ""; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--pms); }
@@ -102,23 +111,20 @@ input[type=number] { width: 80px; }
 .toggles button[aria-pressed="true"]::before { content: "✓"; }
 .day.logged { font-weight: 700; text-decoration: underline; }
 .note { font-size: 13px; color: var(--muted); text-align: center; margin: 8px 0 24px; }
-details summary { cursor: pointer; font-weight: 600; font-size: 17px; list-style: none; }
-details summary::-webkit-details-marker { display: none; }
-details summary::after { content: " ›"; color: var(--muted); }
-details[open] summary::after { content: " ⌄"; }
-details[open] summary { margin-bottom: 12px; }
 textarea { width: 100%; min-height: 90px; font-size: 13px; margin-top: 8px; }
-.hidden { display: none; }
+.hidden, .legend span.hidden { display: none; }
 </style>
 </head>
 <body>
 <main>
+<div id="home-view">
   <header>
     <img src="icon.svg" alt="">
     <div>
       <h1>Melalou Maker</h1>
       <p class="tagline">Or Little Philip Planner</p>
     </div>
+    <button class="icon-btn" id="open-settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </header>
 
   <section class="card" id="today"></section>
@@ -141,8 +147,9 @@ textarea { width: 100%; min-height: 90px; font-size: 13px; margin-top: 8px; }
       <span><i class="sw" style="background:var(--period)"></i>Period</span>
       <span id="legend-maybe"><i class="sw maybe" style="border:1px solid var(--line)"></i>Period may start</span>
       <span><i class="sw" style="background:var(--ovulation)"></i>Ovulation</span>
-      <span><i class="sw" style="box-shadow: inset 0 0 0 3px var(--mark)"></i>Fertile</span>
-      <span><i class="sw" style="background:var(--mark);width:8px;height:8px;border-radius:50%"></i>Peak fertility</span>
+      <span><i class="sw" style="box-shadow: inset 0 0 0 3px var(--mark)"></i><span id="legend-fertile">Fertile</span></span>
+      <span id="legend-possible" class="hidden"><i class="sw possible"></i>Possibly fertile</span>
+      <span id="legend-peak"><i class="sw" style="background:var(--mark);width:8px;height:8px;border-radius:50%"></i>Peak fertility</span>
     </div>
     <div class="toggles">
       <span>Also show</span>
@@ -155,9 +162,13 @@ textarea { width: 100%; min-height: 90px; font-size: 13px; margin-top: 8px; }
     <button id="more-months" style="width:100%">Show next 3 months</button>
   </section>
 
+  <p class="note" id="note"></p>
+</div>
+
+<div id="settings-view" hidden>
+  <button class="back" id="close-settings">‹ Home</button>
+  <h1 class="view-title">Settings</h1>
   <section class="card">
-    <details>
-      <summary>Settings</summary>
       <div class="setting">
         <label for="cycle-len">Cycle length<span class="hint" id="cycle-hint"></span></label>
         <input type="number" id="cycle-len" min="20" max="45" inputmode="numeric" placeholder="auto">
@@ -171,12 +182,10 @@ textarea { width: 100%; min-height: 90px; font-size: 13px; margin-top: 8px; }
         <input type="number" id="pms-days" min="0" max="10" inputmode="numeric">
       </div>
       <p class="error" id="settings-error" role="alert"></p>
-    </details>
   </section>
 
   <section class="card">
-    <details>
-      <summary>Backup</summary>
+      <h2>Backup</h2>
       <p class="sub" style="margin-top:0">Your data is kept only on this phone. Copy a backup now and then, and keep it somewhere safe such as Notes.</p>
       <div class="row" style="margin-top:12px">
         <button id="copy-backup">Copy backup</button>
@@ -190,10 +199,14 @@ textarea { width: 100%; min-height: 90px; font-size: 13px; margin-top: 8px; }
       </div>
       <p class="sub hidden" id="manual-copy-label">Copying isn't available here. Select and copy this text instead:</p>
       <textarea id="manual-copy" class="hidden" readonly aria-label="Backup text to copy"></textarea>
-    </details>
   </section>
+</div>
 
-  <p class="note">Dates are estimates for a regular cycle. Not a method of contraception.</p>
+<div id="method-view" hidden>
+  <button class="back" id="close-method">‹ Home</button>
+  <h1 class="view-title">How fertile days are worked out</h1>
+  <section class="card method" id="method-body"></section>
+</div>
 </main>
 
 <script>
@@ -206,6 +219,11 @@ const RECENT_CYCLES = 6;
 // Cycles within this many days of each other count as steady: the next period
 // shows as one date. More spread than this shows a range of possible start days.
 const STEADY_SPREAD = 2;
+// Variant switch (Period Planner turns it on in its build): for people trying
+// to conceive. When cycles vary, mark every possible fertile day using the WHO
+// calendar rule (shortest cycle - 18 to longest cycle - 11, counted from day 1),
+// and drop the "period may start" stripes so the fertile days stand out.
+const FERTILE_RANGE = false;
 const MONTHS_STEP = 3, MONTHS_AHEAD_MAX = 24, MONTHS_BACK_MAX = 12;
 let monthsAhead = MONTHS_STEP;
 const PHASE_NAMES = { period: "Period", follicular: "Follicular", ovulation: "Ovulation", luteal: "Luteal" };
@@ -275,7 +293,7 @@ function cycleSpread() {
 // P + (longest - average), the same width every cycle.
 function mayStart(day) {
   const sp = cycleSpread();
-  if (!sp || !state.starts.length) return false;
+  if (FERTILE_RANGE || !sp || !state.starts.length) return false;
   const last = toNum(state.starts[state.starts.length - 1]), L = cycleLength();
   if (day <= last) return false;
   const k0 = Math.round((day - last) / L);
@@ -327,6 +345,20 @@ function dayInfo(day) {
   };
 }
 
+// Possible fertile cycle days (1-based) from the WHO calendar rule, or null when
+// cycles are steady or the switch is off.
+function possibleFertileDays() {
+  const sp = FERTILE_RANGE && cycleSpread();
+  return sp ? { first: Math.max(1, sp.lo - 18), last: sp.hi - 11 } : null;
+}
+// Only from the last logged period on: earlier cycles have known lengths.
+function isPossibleFertile(day, info) {
+  const pf = possibleFertileDays();
+  if (!pf || !info || !state.starts.length) return false;
+  if (info.cycle.start < toNum(state.starts[state.starts.length - 1])) return false;
+  return info.cd >= pf.first && info.cd <= pf.last;
+}
+
 // ---------- rendering ----------
 const $ = id => document.getElementById(id);
 
@@ -354,19 +386,34 @@ function renderToday() {
   let fertileText;
   if (cd <= ov) {
     const a = cycle.start + ov - 6, b = cycle.start + ov - 1;
-    fertileText = info.fertile ? (info.peak ? "Now, peak days" : "Now") : fmtRange(a, b);
+    fertileText = info.fertile ? (info.peak && !possibleFertileDays() ? "Now, peak days" : "Now") : fmtRange(a, b);
   } else {
     const L = cycleLength(), o2 = L - 14;
     fertileText = fmtRange(nextPeriod + o2 - 6, nextPeriod + o2 - 1);
   }
   const ovDay = cd <= ov ? cycle.start + ov - 1 : nextPeriod + cycleLength() - 15;
+  let fertileFact = `<div class="label">Fertile window</div><div class="value">${fertileText}</div><div class="label">ovulation ${fmt(ovDay)}</div>`;
+  let tip = "";
+  const pf = possibleFertileDays();
+  if (pf) {
+    // This cycle's possible days, or the next cycle's once they have passed.
+    let start = cycle.start;
+    if (t > start + pf.last - 1) start = nextPeriod;
+    const a = start + pf.first - 1, b = start + pf.last - 1;
+    const possible = t >= a ? `Now – ${fmt(b)}` : fmtRange(a, b);
+    fertileFact = `<div class="label">Possible fertile days</div><div class="value">${possible}</div><div class="label">most likely ${fertileText.replace(/^Now/, "now")}</div>`;
+    const wide = pf.last - pf.first + 1 > 20;
+    tip = `<p class="sub tip">${wide
+      ? "Your cycles vary a lot, so the possible days cover most of the cycle. Sex every 2 to 3 days throughout gives the best chance."
+      : "Your cycles vary, so these are estimates. Sex every 2 to 3 days through the possible days gives the best chance."}${recentGaps(state.starts).length < RECENT_CYCLES ? " This gets more reliable as you log more periods." : ""}</p>`;
+  }
   el.innerHTML = `
     <p class="big">Day ${cd} of ${cycle.len}</p>
     <span class="phase-pill" style="background:var(--${phase});color:var(--${phase}-text)">${PHASE_NAMES[phase]} phase${info.pms && state.showPms ? " · PMS likely" : ""}</span>
     <div class="facts">
       <div class="fact"><div class="label">Next period</div><div class="value">${nextValue}</div><div class="label">${nextLabel}</div></div>
-      <div class="fact"><div class="label">Fertile window</div><div class="value">${fertileText}</div><div class="label">ovulation ${fmt(ovDay)}</div></div>
-    </div>`;
+      <div class="fact">${fertileFact}</div>
+    </div>${tip}`;
 }
 
 function renderLog() {
@@ -390,6 +437,8 @@ function renderLog() {
 }
 
 function renderCalendar() {
+  // When cycles vary, the possible fertile days replace the peak dots.
+  const showPossible = !!possibleFertileDays();
   const ready = canShowCycle();
   $("calendar-card").classList.toggle("hidden", !ready);
   const wait = $("calendar-wait");
@@ -400,7 +449,10 @@ function renderCalendar() {
   if (!ready) return;
   const cal = $("calendar");
   cal.innerHTML = "";
-  $("legend-maybe").classList.toggle("hidden", !cycleSpread());
+  $("legend-maybe").classList.toggle("hidden", FERTILE_RANGE || !cycleSpread());
+  $("legend-possible").classList.toggle("hidden", !possibleFertileDays());
+  $("legend-peak").classList.toggle("hidden", !!possibleFertileDays());
+  $("legend-fertile").textContent = possibleFertileDays() ? "Most likely fertile" : "Fertile";
   document.querySelectorAll("[data-show]").forEach(b => {
     b.setAttribute("aria-pressed", String(state[b.dataset.show]));
     b.hidden = b.dataset.show === "showPms" && state.pmsDays === 0;
@@ -442,9 +494,11 @@ function renderCalendar() {
         if (shown) { cls.push(info.phase); label += `, ${PHASE_NAMES[info.phase]}`; }
         if (info.phase !== "period" && mayStart(n)) { cls.push("maybe"); label += ", period may start"; }
         if (info.fertile) cls.push("fertile");
-        if (info.peak) cls.push("peak");
+        else if (isPossibleFertile(n, info)) { cls.push("possible"); label += ", possibly fertile"; }
+        const peak = info.peak && !showPossible;
+        if (peak) cls.push("peak");
         if (pms) cls.push("pms");
-        label += `${info.peak ? ", peak fertility" : info.fertile ? ", fertile" : ""}${pms ? ", PMS likely" : ""}`;
+        label += `${peak ? ", peak fertility" : info.fertile ? ", fertile" : ""}${pms ? ", PMS likely" : ""}`;
       }
       if (n === t) { cls.push("today"); label += ", today"; }
       if (logged.has(n)) { cls.push("logged"); label += ", logged period start"; }
@@ -467,7 +521,52 @@ function renderSettings() {
   $("pms-days").value = state.pmsDays;
 }
 
-function render() { renderToday(); renderLog(); renderSettings(); renderCalendar(); }
+function render() { renderToday(); renderLog(); renderSettings(); renderCalendar(); renderNote(); }
+
+// Footer: when cycles vary, point to how the possible fertile days are worked out.
+function renderNote() {
+  $("note").innerHTML = possibleFertileDays()
+    ? `Your cycles vary, so dates are estimates. <a href="#" id="open-method">How fertile days are worked out</a>. Not a method of contraception.`
+    : "Dates are estimates for a regular cycle. Not a method of contraception.";
+  const link = $("open-method");
+  if (link) link.onclick = e => { e.preventDefault(); showView("method"); };
+}
+
+function renderMethod() {
+  const pf = possibleFertileDays(), sp = cycleSpread();
+  if (!pf) { showView("home"); return; }
+  const n = recentGaps(state.starts).length, L = cycleLength();
+  const last = toNum(state.starts[state.starts.length - 1]);
+  const d = k => fmt(last + k - 1, { day: "numeric", month: "short" });
+  $("method-body").innerHTML = `
+    <p>When cycles vary, the day you ovulate moves around, so the app uses the <b>calendar method</b> from the World Health Organization to cover every day you could be fertile.</p>
+    <h2>Your numbers</h2>
+    <p>Your last ${n} cycle${n === 1 ? "" : "s"} ranged from <b>${sp.lo}</b> to <b>${sp.hi}</b> days.</p>
+    <div class="sum">
+      <p>First possible fertile day = shortest cycle − 18<br>= ${sp.lo} − 18 = <b>day ${sp.lo - 18}</b>${sp.lo - 18 < 1 ? " (so from day 1)" : ""}</p>
+      <p style="margin:0">Last possible fertile day = longest cycle − 11<br>= ${sp.hi} − 11 = <b>day ${pf.last}</b></p>
+    </div>
+    <p style="margin-top:12px">Day 1 is the first day of a period. For your period starting ${fmt(last, { day: "numeric", month: "long" })}, that's <b>${d(pf.first)} to ${d(pf.last)}</b>.</p>
+    <h2>Why 18 and 11</h2>
+    <p><b>18:</b> in your shortest cycle, ovulation comes earliest, about 14 days before the next period. Sperm can survive up to about 5 days before that.</p>
+    <p><b>11:</b> in your longest cycle, ovulation comes latest. It can be as late as about 12 days before the next period, and the egg survives about a day after.</p>
+    <h2>Most likely days</h2>
+    <p>Inside the possible days, the solid outline shows the 6 days ending on your estimated ovulation day, assuming ovulation 14 days before your next period with your average ${L}-day cycle: days ${L - 19} to ${L - 14}.</p>
+    <h2>Limits</h2>
+    <p>These are estimates from period dates alone. They get more reliable with at least 6 cycles logged. Sex every 2 to 3 days through the possible days gives the best chance.</p>
+    <p class="sub" style="margin:0">Source: World Health Organization, Family Planning: A Global Handbook for Providers, calendar-based methods.</p>`;
+}
+
+function showView(v) {
+  $("home-view").hidden = v !== "home";
+  $("settings-view").hidden = v !== "settings";
+  $("method-view").hidden = v !== "method";
+  if (v === "method") renderMethod();
+  window.scrollTo(0, 0);
+}
+$("open-settings").onclick = () => showView("settings");
+$("close-settings").onclick = () => showView("home");
+$("close-method").onclick = () => showView("home");
 $("toggle-past").onclick = () => { showPast = !showPast; renderCalendar(); };
 $("more-months").onclick = () => { monthsAhead = Math.min(monthsAhead + MONTHS_STEP, MONTHS_AHEAD_MAX); renderCalendar(); };
 document.querySelectorAll("[data-show]").forEach(b => {
