@@ -151,7 +151,7 @@ textarea { width: 100%; min-height: 90px; font-size: 13px; margin-top: 8px; }
       <span id="legend-possible" class="hidden"><i class="sw possible"></i>Possibly fertile</span>
       <span id="legend-peak"><i class="sw" style="background:var(--mark);width:8px;height:8px;border-radius:50%"></i>Peak fertility</span>
     </div>
-    <div class="toggles">
+    <div class="toggles" id="also-show">
       <span>Also show</span>
       <button data-show="showFollicular" aria-pressed="false"><i class="sw" style="background:var(--follicular);border:1px solid var(--line)"></i>Follicular</button>
       <button data-show="showLuteal" aria-pressed="false"><i class="sw" style="background:var(--luteal);border:1px solid var(--line)"></i>Luteal</button>
@@ -409,7 +409,7 @@ function renderToday() {
   }
   el.innerHTML = `
     <p class="big">Day ${cd} of ${cycle.len}</p>
-    <span class="phase-pill" style="background:var(--${phase});color:var(--${phase}-text)">${PHASE_NAMES[phase]} phase${info.pms && state.showPms ? " · PMS likely" : ""}</span>
+    <span class="phase-pill" style="background:var(--${phase});color:var(--${phase}-text)">${PHASE_NAMES[phase]} phase${info.pms && state.showPms && !possibleFertileDays() ? " · PMS likely" : ""}</span>
     <div class="facts">
       <div class="fact"><div class="label">Next period</div><div class="value">${nextValue}</div><div class="label">${nextLabel}</div></div>
       <div class="fact">${fertileFact}</div>
@@ -453,6 +453,9 @@ function renderCalendar() {
   $("legend-possible").classList.toggle("hidden", !possibleFertileDays());
   $("legend-peak").classList.toggle("hidden", !!possibleFertileDays());
   $("legend-fertile").textContent = possibleFertileDays() ? "Most likely fertile" : "Fertile";
+  // When cycles vary, phase and PMS days can't be placed reliably, so the
+  // "Also show" options and their shading are hidden (the choices are kept).
+  $("also-show").classList.toggle("hidden", showPossible);
   document.querySelectorAll("[data-show]").forEach(b => {
     b.setAttribute("aria-pressed", String(state[b.dataset.show]));
     b.hidden = b.dataset.show === "showPms" && state.pmsDays === 0;
@@ -488,9 +491,9 @@ function renderCalendar() {
       let label = fmt(n, { day: "numeric", month: "long" });
       if (info) {
         const shown = info.phase === "period" || info.phase === "ovulation"
-          || (info.phase === "follicular" && state.showFollicular)
-          || (info.phase === "luteal" && state.showLuteal);
-        const pms = info.pms && state.showPms;
+          || (info.phase === "follicular" && state.showFollicular && !showPossible)
+          || (info.phase === "luteal" && state.showLuteal && !showPossible);
+        const pms = info.pms && state.showPms && !showPossible;
         if (shown) { cls.push(info.phase); label += `, ${PHASE_NAMES[info.phase]}`; }
         if (info.phase !== "period" && mayStart(n)) { cls.push("maybe"); label += ", period may start"; }
         if (info.fertile) cls.push("fertile");
