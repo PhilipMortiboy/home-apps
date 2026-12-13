@@ -545,14 +545,31 @@ function setSymptom(n, id, checked) {
   if (map) map[k] = [...(map[k] || []), id];
 }
 
-function symptomList(c) {
-  const seen = new Set(), out = [];
-  const add = (label, id) => { if (!seen.has(id)) { seen.add(id); out.push({ id, label }); } };
-  (c ? c.symptoms : []).forEach(l => add(l, slug(l)));
-  (c ? c.earlierSymptoms : []).forEach(l => add(l, slug(l)));
-  state.custom.forEach(l => add(l, "c-" + slug(l)));
-  // Anything ticked on this day that isn't in this week's list still shows.
-  return { out, add };
+// One fixed order for every symptom (first appearance across the weeks, then her own),
+// so a symptom carried over from an earlier week sits where it always does, not at the end.
+let SYM_ORDER = null;
+function symptomOrder() {
+  if (SYM_ORDER) return SYM_ORDER;
+  const order = new Map();
+  (DATA ? DATA.weeks : []).forEach(w => [...w.symptoms, ...w.earlierSymptoms].forEach(l => {
+    if (!order.has(slug(l))) order.set(slug(l), { label: l, i: order.size });
+  }));
+  return SYM_ORDER = order;
+}
+// This week's symptoms, her own, and anything in `extra` (ids ticked or carried), in the fixed order.
+function symptomList(c, extra) {
+  const order = symptomOrder(), seen = new Set(), out = [];
+  const add = (id, label) => {
+    if (seen.has(id)) return;
+    seen.add(id);
+    const known = order.get(id), ci = state.custom.findIndex(x => "c-" + slug(x) === id);
+    const i = known ? known.i : order.size + (ci < 0 ? state.custom.length : ci);
+    out.push({ id, i, label: label || (known && known.label) || id.replace(/^c-/, "").replace(/-/g, " ").replace(/^./, x => x.toUpperCase()) });
+  };
+  (c ? [...c.symptoms, ...c.earlierSymptoms] : []).forEach(l => add(slug(l), l));
+  state.custom.forEach(l => add("c-" + slug(l), l));
+  extra.forEach(id => add(id));
+  return { out: out.sort((a, b) => a.i - b.i) };
 }
 
 async function renderSheet() {
@@ -599,8 +616,7 @@ async function renderSheet() {
     const today = new Set(state.symptoms[key] || []), off = new Set(state.symptomsOff[key] || []);
     const carried = new Set([...carriedSymptoms(n)].filter(id => !off.has(id) && !today.has(id)));
     const ticked = new Set([...today, ...carried]);
-    const { out } = symptomList(c);
-    ticked.forEach(id => { if (!out.some(s => s.id === id)) out.push({ id, label: id.replace(/^c-/, "").replace(/-/g, " ").replace(/^./, x => x.toUpperCase()) }); });
+    const { out } = symptomList(c, [...ticked, ...off]);
     h += `<section><h3>Symptoms today</h3><p class="mini">Tick any you have on ${fmt(n)}. Ticks carry on to later days in a lighter shade; untick when it's gone.</p>
       <ul class="checks">${out.map(s => `<li><label><input type="checkbox" data-sym="${esc(s.id)}" ${ticked.has(s.id) ? "checked" : ""}${carried.has(s.id) ? ' class="carried"' : ""}><span>${esc(s.label)}</span></label></li>`).join("")}</ul>
       <div class="row" style="margin-top:8px"><input type="text" id="add-sym" placeholder="Add your own" maxlength="60" aria-label="Add your own symptom"><button id="add-sym-go">Add</button></div>
