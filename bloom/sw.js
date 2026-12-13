@@ -15,7 +15,9 @@ self.addEventListener("fetch", e => {
     const cached = () => caches.match(e.request, { ignoreSearch: true });
     let res;
     try {
-      res = await fetch(e.request);
+      // no-cache: always ask the server (a cheap 304 if unchanged), so the
+      // browser's 10-minute HTTP cache can't hold back an update.
+      res = await fetch(e.request, { cache: "no-cache" });
     } catch {
       return (await cached()) || Response.error();
     }
