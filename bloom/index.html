@@ -64,6 +64,8 @@ p { margin: 0 0 8px; }
 .fact { background: var(--bg); border-radius: 12px; padding: 10px 12px; }
 .fact .label { font-size: 13px; color: var(--muted); }
 .fact .value { font-weight: 600; }
+.fact.soon { background: var(--accent); color: var(--on-accent); }
+.fact.soon .label { color: var(--on-accent); }
 .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 14px; font-weight: 600; margin-top: 8px; }
 button, .btn {
   font: inherit; font-size: 15px; border-radius: 10px; padding: 10px 14px; min-height: 44px;
@@ -410,7 +412,8 @@ function render() {
 function nextAppointment(t) {
   const apps = appointments();
   const upcoming = apps.map(a => a.booked
-      ? { a, key: a.booked.num, text: `${fmt(a.booked.num)}${a.booked.time ? " " + a.booked.time : ""}` }
+      ? { a, key: a.booked.num, soon: a.booked.num - t <= 1,
+          text: `${a.booked.num === t ? "Today" : a.booked.num === t + 1 ? "Tomorrow" : fmt(a.booked.num)}${a.booked.time ? " " + a.booked.time : ""}` }
       : { a, key: Math.max(a.fromNum, t), end: a.toNum, text: `Due ${fmtRange(a.fromNum, a.toNum)}` })
     .filter(x => x.a.booked ? x.key >= t : x.end >= t)
     .sort((x, y) => x.key - y.key);
@@ -440,7 +443,7 @@ function renderToday() {
     <p class="sub">${left > 0 ? `${plural(left, "day")} to go` : left === 0 ? "Due today!" : `${plural(-left, "day")} past your due date`}</p>
     <div class="facts">
       <div class="fact"><div class="label">Due date</div><div class="value">${fmt(due, { day: "numeric", month: "short", year: "numeric" })}</div><div class="label">${state.scanDue ? "from dating scan" : "estimated"}</div></div>
-      <div class="fact"><div class="label">Next appointment</div>${nxt ? `<div class="value">${esc(nxt.a.title)}</div><div class="label">${esc(nxt.text)}</div>` : `<div class="value">None left</div>`}</div>
+      <div class="fact${nxt && nxt.soon ? " soon" : ""}"><div class="label">Next appointment</div>${nxt ? `<div class="value">${esc(nxt.a.title)}</div><div class="label">${esc(nxt.text)}</div>` : `<div class="value">None left</div>`}</div>
     </div>
     ${td.length ? `<h3>To do this week</h3><ul class="checks todo">${td.map(a => `<li><label><input type="checkbox" data-done="${a.id}"><span>${esc(a.title)}</span></label></li>`).join("")}</ul>` : ""}
     <button style="width:100%;margin-top:12px" id="open-today">What to expect this week</button>`;
