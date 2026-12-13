@@ -113,6 +113,8 @@ textarea { width: 100%; min-height: 90px; font-size: 13px; margin-top: 8px; }
 .checks li:first-child { border-top: none; }
 .checks label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; cursor: pointer; min-height: 44px; }
 .checks input[type=checkbox] { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: var(--accent); }
+/* A symptom carried over from an earlier day: ticked, but a lighter shade. */
+.checks input.carried { accent-color: var(--t3); }
 .checks .done { color: var(--muted); text-decoration: line-through; }
 .checks .detail { font-size: 14px; color: var(--muted); margin: -4px 0 10px 32px; }
 .checks .detail p { margin-bottom: 6px; }
@@ -290,7 +292,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 // ---- State ----
 function blank() {
-  return { conception: null, scanDue: null, firstBaby: true, appts: {}, symptoms: {}, custom: [], done: {}, lastBackup: null, showPast: false };
+  return { conception: null, scanDue: null, firstBaby: true, appts: {}, symptoms: {}, symptomsOff: {}, custom: [], done: {}, lastBackup: null, showPast: false };
 }
 function load() {
   try {
@@ -522,6 +524,27 @@ function closeSheet() {
 }
 const paras = arr => (arr || []).map(p => `<p>${esc(p)}</p>`).join("");
 
+// state.symptoms[day] = ids ticked that day; state.symptomsOff[day] = ids unticked that day.
+// A tick carries forward to later days until it's unticked.
+function carriedSymptoms(n) {
+  const k = toStr(n), on = new Set();
+  const days = [...new Set([...Object.keys(state.symptoms), ...Object.keys(state.symptomsOff)])].filter(d => d < k).sort();
+  for (const d of days) {
+    (state.symptoms[d] || []).forEach(id => on.add(id));
+    (state.symptomsOff[d] || []).forEach(id => on.delete(id));
+  }
+  return on;
+}
+function setSymptom(n, id, checked) {
+  const k = toStr(n), inherited = carriedSymptoms(n).has(id);
+  for (const map of [state.symptoms, state.symptomsOff]) {
+    const list = (map[k] || []).filter(x => x !== id);
+    if (list.length) map[k] = list; else delete map[k];
+  }
+  const map = checked && !inherited ? state.symptoms : !checked && inherited ? state.symptomsOff : null;
+  if (map) map[k] = [...(map[k] || []), id];
+}
+
 function symptomList(c) {
   const seen = new Set(), out = [];
   const add = (label, id) => { if (!seen.has(id)) { seen.add(id); out.push({ id, label }); } };
@@ -573,19 +596,18 @@ async function renderSheet() {
 
     // Symptoms for this day
     const key = toStr(n);
-    const ticked = new Set(state.symptoms[key] || []);
+    const today = new Set(state.symptoms[key] || []), off = new Set(state.symptomsOff[key] || []);
+    const carried = new Set([...carriedSymptoms(n)].filter(id => !off.has(id) && !today.has(id)));
+    const ticked = new Set([...today, ...carried]);
     const { out } = symptomList(c);
     ticked.forEach(id => { if (!out.some(s => s.id === id)) out.push({ id, label: id.replace(/^c-/, "").replace(/-/g, " ").replace(/^./, x => x.toUpperCase()) }); });
-    h += `<section><h3>Symptoms today</h3><p class="mini">Tick any you have on ${fmt(n)}.</p>
-      <ul class="checks">${out.map(s => `<li><label><input type="checkbox" data-sym="${esc(s.id)}" ${ticked.has(s.id) ? "checked" : ""}><span>${esc(s.label)}</span></label></li>`).join("")}</ul>
+    h += `<section><h3>Symptoms today</h3><p class="mini">Tick any you have on ${fmt(n)}. Ticks carry on to later days in a lighter shade; untick when it's gone.</p>
+      <ul class="checks">${out.map(s => `<li><label><input type="checkbox" data-sym="${esc(s.id)}" ${ticked.has(s.id) ? "checked" : ""}${carried.has(s.id) ? ' class="carried"' : ""}><span>${esc(s.label)}</span></label></li>`).join("")}</ul>
       <div class="row" style="margin-top:8px"><input type="text" id="add-sym" placeholder="Add your own" maxlength="60" aria-label="Add your own symptom"><button id="add-sym-go">Add</button></div>
       <p class="warnline">Bleeding, severe pain, or worried about anything? Call your midwife or NHS 111.</p></section>`;
 
     if (c.actions.length) {
       h += `<section><h3>Things to do</h3><ul class="checks">${c.actions.map(a => `<li><label><input type="checkbox" data-done="${a.id}" ${state.done[a.id] ? "checked" : ""}><span class="${state.done[a.id] ? "done" : ""}">${esc(a.title)}</span></label><div class="detail">${paras(a.text)}</div></li>`).join("")}</ul></section>`;
-    }
-    if (c.habits.length) {
-      h += `<section><details><summary>Every week</summary>${c.habits.map(a => `<h4 style="margin:12px 0 4px">${esc(a.title)}</h4>${paras(a.text)}`).join("")}</details></section>`;
     }
     if (c.more.length) {
       h += `<section><details class="more"><summary>More this week</summary>${c.more.map(x => `<h4>${esc(x.title)}</h4>${paras(x.text)}`).join("")}</details></section>`;
@@ -604,10 +626,8 @@ async function renderSheet() {
     save(); booking = false; render(); renderSheet();
   };
   body.querySelectorAll("[data-sym]").forEach(cb => cb.onchange = () => {
-    const k = toStr(n);
-    const set = new Set(state.symptoms[k] || []);
-    cb.checked ? set.add(cb.dataset.sym) : set.delete(cb.dataset.sym);
-    if (set.size) state.symptoms[k] = [...set]; else delete state.symptoms[k];
+    setSymptom(n, cb.dataset.sym, cb.checked);
+    cb.classList.remove("carried");
     save();
   });
   body.querySelectorAll("[data-done]").forEach(cb => cb.onchange = () => {
@@ -621,9 +641,7 @@ async function renderSheet() {
       const v = $("add-sym").value.trim();
       if (!v || !slug(v)) return;
       if (!state.custom.some(x => slug(x) === slug(v))) state.custom.push(v);
-      const k = toStr(n);
-      const set = new Set(state.symptoms[k] || []);
-      set.add("c-" + slug(v)); state.symptoms[k] = [...set];
+      setSymptom(n, "c-" + slug(v), true);
       save(); renderSheet();
     };
     addGo.onclick = add;
@@ -709,6 +727,7 @@ $("do-restore").onclick = () => {
     firstBaby: d.firstBaby !== false,
     appts: d.appts && typeof d.appts === "object" ? d.appts : {},
     symptoms: d.symptoms && typeof d.symptoms === "object" ? d.symptoms : {},
+    symptomsOff: d.symptomsOff && typeof d.symptomsOff === "object" ? d.symptomsOff : {},
     custom: Array.isArray(d.custom) ? d.custom.filter(x => typeof x === "string") : [],
     done: d.done && typeof d.done === "object" ? d.done : {},
     lastBackup: Date.now(),
