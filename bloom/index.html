@@ -47,6 +47,11 @@ body.sheet-open { overflow: hidden; }
 main { max-width: 520px; margin: 0 auto; padding: 16px; }
 header { display: flex; align-items: center; gap: 12px; margin: 8px 0 16px; }
 header img { width: 48px; height: 48px; border-radius: 12px; }
+header .icon-btn { margin-left: auto; margin-right: -8px; }
+.icon-btn { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: none; background: none; border-radius: 50%; color: var(--muted); }
+.back { border: none; background: none; padding: 8px 0; min-height: 44px; color: var(--muted); font-weight: 600; }
+.view-title { font-size: 24px; margin: 4px 0 16px; }
+[hidden] { display: none !important; }
 h1 { font-size: 22px; margin: 0; line-height: 1.2; font-weight: 600; }
 .tagline { margin: 0; font-size: 13px; color: var(--muted); }
 h2 { font-size: 17px; margin: 0 0 12px; font-weight: 600; }
@@ -189,12 +194,14 @@ textarea { width: 100%; min-height: 90px; font-size: 13px; margin-top: 8px; }
 </head>
 <body>
 <main>
+<div id="home-view">
   <header>
     <img src="icon.svg" alt="">
     <div>
       <h1>Bloom</h1>
       <p class="tagline">tagline to come</p>
     </div>
+    <button class="icon-btn" id="open-settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </header>
 
   <section class="card hidden" id="setup">
@@ -222,6 +229,7 @@ textarea { width: 100%; min-height: 90px; font-size: 13px; margin-top: 8px; }
       </div>
       <button id="toggle-past" class="hidden" style="width:100%;margin-bottom:12px"></button>
       <div id="calendar"></div>
+      <button id="more-months" class="hidden" style="width:100%;margin-bottom:12px">Show next 3 months</button>
       <p class="mini" style="margin:0">Tap a day to see what to expect that week.</p>
     </section>
 
@@ -233,9 +241,16 @@ textarea { width: 100%; min-height: 90px; font-size: 13px; margin-top: 8px; }
       </details>
     </section>
 
-    <section class="card">
-      <details>
-        <summary>Settings</summary>
+  </div>
+
+  <p class="note">Dates are estimates. Based on NHS guidance; not medical advice.<br>For urgent advice call your midwife or NHS 111. In an emergency call 999.</p>
+</div>
+
+<div id="settings-view" hidden>
+  <button class="back" id="close-settings">‹ Home</button>
+  <h1 class="view-title">Settings</h1>
+    <section class="card" id="settings-card">
+      <h2>Your dates</h2>
         <div class="setting">
           <label for="set-conception">Conception date</label>
           <input type="date" id="set-conception">
@@ -256,12 +271,10 @@ textarea { width: 100%; min-height: 90px; font-size: 13px; margin-top: 8px; }
           <span>Start again<span class="hint">Deletes everything in the app</span></span>
           <button class="danger" id="reset">Reset</button>
         </div>
-      </details>
     </section>
 
-    <section class="card">
-      <details id="backup-details">
-        <summary>Backup</summary>
+    <section class="card" id="backup-details">
+      <h2>Backup</h2>
         <p class="sub" style="margin-top:0">Your data is kept only on this phone. Copy a backup now and then, and keep it somewhere safe such as Notes.</p>
         <p class="sub backup-age" id="backup-age"></p>
         <div class="row" style="margin-top:12px">
@@ -276,11 +289,8 @@ textarea { width: 100%; min-height: 90px; font-size: 13px; margin-top: 8px; }
         </div>
         <p class="sub hidden" id="manual-copy-label">Copying isn't available here. Select and copy this text instead:</p>
         <textarea id="manual-copy" class="hidden" readonly aria-label="Backup text to copy"></textarea>
-      </details>
     </section>
-  </div>
-
-  <p class="note">Dates are estimates. Based on NHS guidance; not medical advice.<br>For urgent advice call your midwife or NHS 111. In an emergency call 999.</p>
+</div>
 </main>
 
 <div class="backdrop hidden" id="backdrop"></div>
@@ -437,6 +447,8 @@ function renderToday() {
   });
 }
 
+const MONTHS_STEP = 3;
+let monthsShown = MONTHS_STEP;
 function renderCalendar() {
   const t = todayNum(), s = startNum(), e = endNum();
   const startD = new Date(s * DAY), endD = new Date(e * DAY), todayD = new Date(t * DAY);
@@ -447,7 +459,9 @@ function renderCalendar() {
   const tp = $("toggle-past");
   tp.classList.toggle("hidden", pastCount === 0);
   tp.textContent = state.showPast ? "Hide earlier months" : `Show earlier months (${pastCount})`;
-  const shown = state.showPast ? months : months.slice(pastCount);
+  const ahead = months.slice(pastCount, pastCount + monthsShown);
+  $("more-months").classList.toggle("hidden", pastCount + monthsShown >= months.length);
+  const shown = state.showPast ? months.slice(0, pastCount).concat(ahead) : ahead;
   const apps = appointments();
   let html = "";
   for (const [y, m] of shown) {
@@ -823,6 +837,19 @@ $("backdrop").onclick = closeSheet;
 document.addEventListener("keydown", e => { if (e.key === "Escape" && sheetDay !== null) closeSheet(); });
 $("prev-week").onclick = () => { sheetDay -= 7; booking = false; renderSheet(); $("sheet-body").scrollTop = 0; };
 $("next-week").onclick = () => { sheetDay += 7; booking = false; renderSheet(); $("sheet-body").scrollTop = 0; };
+$("more-months").onclick = () => { monthsShown += MONTHS_STEP; renderCalendar(); };
+function showView(v) {
+  $("home-view").hidden = v !== "home";
+  $("settings-view").hidden = v !== "settings";
+  if (v === "settings") {
+    $("settings-card").classList.toggle("hidden", !state.conception);
+    if (state.conception) renderSettings();
+    renderBackupAge();
+  }
+  window.scrollTo(0, 0);
+}
+$("open-settings").onclick = () => showView("settings");
+$("close-settings").onclick = () => showView("home");
 $("toggle-past").onclick = () => { state.showPast = !state.showPast; save(); renderCalendar(); };
 
 function checkConception(s) {
@@ -857,7 +884,7 @@ $("clear-scan").onclick = () => { state.scanDue = null; save(); render(); };
 $("set-first").onchange = () => { state.firstBaby = $("set-first").checked; save(); render(); };
 $("reset").onclick = () => {
   if (!confirm("Delete everything in Bloom, including symptoms and appointments? Copy a backup first if you might want it.")) return;
-  state = blank(); save(); render();
+  state = blank(); save(); render(); showView("home");
 };
 
 // ---- Backup ----
@@ -904,6 +931,7 @@ $("do-restore").onclick = () => {
   $("restore-text").value = ""; $("restore-box").classList.add("hidden");
   $("backup-msg").textContent = "Backup restored.";
   render();
+  $("settings-card").classList.remove("hidden"); renderSettings();
 };
 
 render();
