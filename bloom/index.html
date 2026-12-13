@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Bloom</title>
+<title>Poppy</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Bloom">
+<meta name="apple-mobile-web-app-title" content="Poppy">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="color-scheme" content="light only">
 <meta name="theme-color" content="#F6FAF2">
@@ -198,8 +198,8 @@ textarea { width: 100%; min-height: 90px; font-size: 13px; margin-top: 8px; }
   <header>
     <img src="icon.svg" alt="">
     <div>
-      <h1>Bloom</h1>
-      <p class="tagline">tagline to come</p>
+      <h1>Poppy</h1>
+      <p class="tagline">… to Pumpkin</p>
     </div>
     <button class="icon-btn" id="open-settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </header>
@@ -883,7 +883,7 @@ $("set-scan").onchange = () => {
 $("clear-scan").onclick = () => { state.scanDue = null; save(); render(); };
 $("set-first").onchange = () => { state.firstBaby = $("set-first").checked; save(); render(); };
 $("reset").onclick = () => {
-  if (!confirm("Delete everything in Bloom, including symptoms and appointments? Copy a backup first if you might want it.")) return;
+  if (!confirm("Delete everything in Poppy, including symptoms and appointments? Copy a backup first if you might want it.")) return;
   state = blank(); save(); render(); showView("home");
 };
 
@@ -910,10 +910,10 @@ $("show-restore").onclick = () => $("restore-box").classList.toggle("hidden");
 $("do-restore").onclick = () => {
   const err = $("restore-error");
   let d;
-  try { d = JSON.parse($("restore-text").value.trim()); } catch { err.textContent = "That doesn't look like a Bloom backup."; return; }
-  if (!d || typeof d !== "object" || !validStr(d.conception || "")) { err.textContent = "That doesn't look like a Bloom backup."; return; }
+  try { d = JSON.parse($("restore-text").value.trim()); } catch { err.textContent = "That doesn't look like a Poppy backup."; return; }
+  if (!d || typeof d !== "object" || !validStr(d.conception || "")) { err.textContent = "That doesn't look like a Poppy backup."; return; }
   if (d.scanDue && !validStr(d.scanDue)) { err.textContent = "The backup's scan due date isn't valid."; return; }
-  if (!confirm("Replace everything in Bloom with this backup?")) return;
+  if (!confirm("Replace everything in Poppy with this backup?")) return;
   const b = blank();
   state = {
     ...b,
