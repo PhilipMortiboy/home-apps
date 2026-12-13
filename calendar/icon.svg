@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#005EB8"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+    <!-- ears, then the face drawn over them -->
+    <ellipse cx="112" cy="290" rx="34" ry="42" fill="#005EB8"/>
+    <ellipse cx="400" cy="290" rx="34" ry="42" fill="#005EB8"/>
+    <circle cx="256" cy="282" r="150" fill="#005EB8"/>
+    <!-- hair: a single curl on top -->
+    <path d="M262 132 C250 100 272 76 300 84 C322 90 324 116 306 124 C294 129 284 118 292 108"/>
+    <!-- smile -->
+    <path d="M222 350 Q256 380 290 350"/>
+    <!-- nose -->
+    <path d="M248 316 Q256 322 264 316" stroke-width="10"/>
+  </g>
+  <!-- eyes -->
+  <ellipse cx="200" cy="280" rx="18" ry="22" fill="#FFFFFF"/>
+  <ellipse cx="312" cy="280" rx="18" ry="22" fill="#FFFFFF"/>
+</svg>
