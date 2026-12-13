@@ -130,9 +130,10 @@ textarea { width: 100%; min-height: 90px; font-size: 13px; margin-top: 8px; }
     </div>
     <p class="error" id="log-error" role="alert"></p>
     <ul class="log" id="log"></ul>
+    <p class="sub hidden" id="calendar-wait"></p>
   </section>
 
-  <section class="card">
+  <section class="card" id="calendar-card">
     <h2>Calendar</h2>
     <div class="legend">
       <span><i class="sw" style="background:var(--period)"></i>Period</span>
@@ -247,6 +248,9 @@ function averageCycle(starts) {
   }
   return gaps.length ? Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length) : null;
 }
+// The calendar needs a known cycle length: two starts a normal cycle apart,
+// or one start plus a cycle length set in Settings.
+function canShowCycle() { return state.starts.length > 0 && !!(state.cycleOverride || averageCycle(state.starts)); }
 function cycleLength() { return state.cycleOverride || averageCycle(state.starts) || DEFAULT_CYCLE; }
 
 // Which cycle does a day fall in? Returns { start, len } or null.
@@ -340,6 +344,14 @@ function renderLog() {
 }
 
 function renderCalendar() {
+  const ready = canShowCycle();
+  $("calendar-card").classList.toggle("hidden", !ready);
+  const wait = $("calendar-wait");
+  wait.classList.toggle("hidden", ready || !state.starts.length);
+  wait.textContent = state.starts.length === 1
+    ? "Add one more period start date to see your calendar, or set your cycle length in Settings."
+    : "Your calendar will show once two of these dates are a normal cycle apart (15 to 45 days), or set your cycle length in Settings.";
+  if (!ready) return;
   const cal = $("calendar");
   cal.innerHTML = "";
   document.querySelectorAll("[data-show]").forEach(b => {
