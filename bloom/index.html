@@ -155,6 +155,36 @@ textarea { width: 100%; min-height: 90px; font-size: 13px; margin-top: 8px; }
 .appt-box .mini { margin-top: 4px; }
 .lead { font-size: 17px; }
 .src { font-size: 13px; color: var(--muted); }
+/* Day sheet: at-a-glance card, tabs, chips, callouts */
+.appts { padding-top: 8px; }
+.linkish { min-height: 40px; margin-top: 8px; padding: 6px 12px; font-size: 14px; font-weight: 600; background: var(--card); }
+.hero { display: flex; gap: 14px; align-items: center; background: var(--t1); border-radius: 16px; padding: 12px 14px; margin: 12px 0 4px; }
+.hero .art { width: 84px; height: 84px; flex: none; background: var(--card); border-radius: 50%; padding: 8px; }
+.hero .art svg { width: 100%; height: 100%; display: block; }
+.hero-t { flex: 1; min-width: 0; }
+.hero-w { font-size: 22px; font-weight: 700; line-height: 1.1; }
+.hero-s { font-size: 15px; margin: 2px 0 8px; }
+.bar { position: relative; height: 8px; border-radius: 4px; background: var(--card); overflow: hidden; margin-bottom: 4px; }
+.bar span { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 4px; }
+.bar i { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--t1); }
+.tabs { position: sticky; top: 0; z-index: 2; display: flex; gap: 4px; background: var(--card); padding: 10px 0 8px; border-bottom: 1px solid var(--line); }
+.tabs button { flex: 1; min-height: 40px; padding: 4px 2px; font-size: 14px; border-radius: 10px; border: none; background: var(--bg); color: var(--muted); font-weight: 600; white-space: nowrap; }
+.tabs button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+.badge { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 5px; border-radius: 9px; font-size: 12px; line-height: 18px; background: var(--card); color: var(--text); }
+.panel { padding: 12px 0; }
+.panel > h3:first-child, .panel > .lead:first-child { margin-top: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.chip { min-height: 40px; padding: 8px 14px; border-radius: 20px; font-size: 15px; font-weight: 500; background: var(--card); border: 1.5px solid var(--line); color: var(--text); }
+.chip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.chip.carried { background: var(--t3); border-color: var(--t3); }
+.callout { display: flex; gap: 10px; background: var(--t1); border-radius: 12px; padding: 10px 12px; margin: 12px 0; }
+.callout.call { background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--line); }
+.callout .ci { width: 22px; height: 22px; flex: none; color: var(--accent); margin-top: 1px; }
+.callout .ci svg { width: 100%; height: 100%; }
+.callout b { display: block; margin-bottom: 2px; }
+.callout p { margin: 0 0 6px; }
+.callout p:last-child { margin-bottom: 0; }
+.sheet-foot { border-top: 1px solid var(--line); padding-top: 12px; }
 </style>
 </head>
 <body>
@@ -504,6 +534,75 @@ function renderBackupAge() {
   el.classList.toggle("stale", days > 14);
 }
 
+// ---- Size illustrations: simple cartoon fruit and veg, one per week (drawn for this app) ----
+const ART = (() => {
+  const S = (fill, stroke, w = 2.5) => `fill="${fill}" stroke="${stroke}" stroke-width="${w}" stroke-linejoin="round"`;
+  const HI = (x, y, rx, ry, r = -30) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${r} ${x} ${y})" fill="#fff" opacity=".45"/>`;
+  const LEAF = (x, y, r, s = 1) => `<path transform="translate(${x} ${y}) rotate(${r}) scale(${s})" d="M0 0C6-10 18-12 26-8C20 2 8 6 0 0Z" ${S("#6DB33F", "#3F7A22", 2)}/>`;
+  const STEM = (x, y, h = 10) => `<path d="M${x} ${y}q3 ${-h / 2} -1 ${-h}" fill="none" stroke="#7A5230" stroke-width="3.5" stroke-linecap="round"/>`;
+  const CROWN = (x, y, s = 1) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 2L-12-4L-5-3L-8-12L0-5L8-12L5-3L12-4Z" ${S("#5FA53A", "#3F7A22", 2)}/>`;
+  const seeds = (pts, fill) => pts.map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="1.6" ry="2.4" fill="${fill}"/>`).join("");
+  const ring = (cx, cy, r, k, f) => Array.from({ length: k }, (_, i) => { const a = i / k * Math.PI * 2; return f(cx + r * Math.cos(a), cy + r * Math.sin(a), a * 180 / Math.PI); }).join("");
+  return {
+    cells: [[40, 44], [60, 44], [40, 63], [60, 63]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="12" ${S("#F6C9B8", "#D98F78")}/>${HI(x - 4, y - 4, 4, 2.5)}`).join(""),
+    poppy: `<path d="M38 52C38 42 50 38 58 42C66 46 64 58 56 62C46 66 38 60 38 52Z" ${S("#5A5468", "#2E2A38")}/>${HI(47, 47, 4, 2.5)}`,
+    sesame: `<path d="M50 26C64 40 64 66 50 76C36 66 36 40 50 26Z" ${S("#F3E2B8", "#C9A66B")}/>${HI(46, 44, 3.5, 8, 10)}`,
+    bean: `<path d="M28 52C28 36 48 30 57 38C63 44 72 40 75 50C78 66 58 76 44 72C33 69 28 62 28 52Z" ${S("#E07B39", "#A9521E")}/>${HI(42, 45, 7, 3.5)}`,
+    grape: `${STEM(50, 30, 10)}<ellipse cx="50" cy="56" rx="22" ry="26" ${S("#A6CF5A", "#6E9A2E")}/>${HI(42, 46, 5, 9, 20)}`,
+    raspberry: `${[[42, 38], [58, 38], [34, 50], [50, 50], [66, 50], [40, 62], [60, 62], [50, 72]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" ${S("#E2425A", "#A8263C", 2)}/>${HI(x - 3, y - 3, 2.5, 1.5)}`).join("")}${CROWN(50, 30, 1)}`,
+    strawberry: `<path d="M50 82C30 72 22 50 28 38C34 28 66 28 72 38C78 50 70 72 50 82Z" ${S("#E8404A", "#A82630")}/>${seeds([[40, 44], [50, 42], [60, 44], [36, 54], [46, 54], [56, 54], [64, 54], [42, 64], [52, 64], [60, 63], [48, 73]], "#F6D46B")}${CROWN(50, 34, 1.4)}`,
+    apricot: `<circle cx="50" cy="56" r="26" ${S("#F5A54A", "#C47320")}/><path d="M50 32C44 46 44 66 50 80" fill="none" stroke="#C47320" stroke-width="2"/>${HI(38, 46, 7, 4)}${STEM(50, 31, 8)}${LEAF(51, 26, -20, 0.8)}`,
+    fig: `<path d="M50 22C56 30 76 44 74 62C72 80 28 80 26 62C24 44 44 30 50 22Z" ${S("#7B4A86", "#4E2C58")}/>${HI(38, 52, 5, 10, 15)}<path d="M48 22q2-6 6-8" fill="none" stroke="#5FA53A" stroke-width="3.5" stroke-linecap="round"/>`,
+    plum: `<circle cx="50" cy="56" r="27" ${S("#6B3F8F", "#42245C")}/><path d="M50 30C44 44 44 66 50 82" fill="none" stroke="#42245C" stroke-width="2"/>${HI(38, 46, 7, 4)}${STEM(50, 30, 8)}`,
+    peach: `<circle cx="50" cy="56" r="28" ${S("#F7A57A", "#D0714A")}/><circle cx="60" cy="62" r="16" fill="#EE7F64" opacity=".45"/><path d="M50 29C44 44 44 66 50 83" fill="none" stroke="#D0714A" stroke-width="2"/>${HI(38, 46, 7, 4)}${LEAF(51, 28, -25, 0.9)}`,
+    kiwi: `<circle cx="50" cy="52" r="30" ${S("#8B6A3E", "#5E4425")}/><circle cx="50" cy="52" r="25" fill="#8CC63F"/><circle cx="50" cy="52" r="8" fill="#F3F6D8"/>${ring(50, 52, 14, 12, (x, y, a) => `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="1.4" ry="2.6" transform="rotate(${(a + 90).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="#2B2B2B"/>`)}`,
+    apple: `<path d="M50 34C40 24 22 28 22 48C22 68 36 82 50 78C64 82 78 68 78 48C78 28 60 24 50 34Z" ${S("#E2483D", "#A52A22")}/>${HI(34, 46, 6, 9, 20)}${STEM(50, 34, 12)}${LEAF(52, 26, -20, 0.8)}`,
+    avocado: `<path d="M50 18C62 18 66 32 68 42C78 54 78 82 50 84C22 82 22 54 32 42C34 32 38 18 50 18Z" ${S("#3F6B2A", "#26431A")}/><path transform="translate(50 55) scale(.8) translate(-50 -55)" d="M50 18C62 18 66 32 68 42C78 54 78 82 50 84C22 82 22 54 32 42C34 32 38 18 50 18Z" fill="#D7E58A"/><circle cx="50" cy="62" r="12" ${S("#8A5A35", "#5E3B1F", 2)}/>${HI(46, 58, 3.5, 2)}`,
+    pomegranate: `<path d="M40 32L42 20L46 27L50 18L54 27L58 20L60 32Z" ${S("#B02A36", "#8A1E28")}/><circle cx="50" cy="57" r="28" ${S("#C8323F", "#8A1E28")}/>${HI(38, 47, 7, 4)}`,
+    pepper: `<path d="M30 42C24 58 28 80 42 80C46 84 54 84 58 80C72 80 76 58 70 42C64 33 36 33 30 42Z" ${S("#E5392F", "#A3221B")}/><path d="M42 44C40 58 41 70 43 78M58 44C60 58 59 70 57 78" fill="none" stroke="#A3221B" stroke-width="1.8" opacity=".6"/>${HI(35, 52, 4, 9, 10)}<path d="M50 38C49 28 54 22 60 22" fill="none" stroke="#3F7A22" stroke-width="5" stroke-linecap="round"/>`,
+    tomato: `<ellipse cx="50" cy="58" rx="33" ry="25" ${S("#E8432F", "#A8271A")}/><path d="M34 40C30 50 30 66 36 78M66 40C70 50 70 66 64 78M50 34V82" fill="none" stroke="#A8271A" stroke-width="1.8" opacity=".5"/>${HI(32, 52, 5, 8, 15)}${CROWN(50, 38, 1.3)}`,
+    banana: `<path d="M20 34C28 64 58 78 84 62C86 58 84 55 80 56C58 64 38 54 30 32C28 27 20 28 20 34Z" ${S("#F7D44A", "#C69A1C")}/><path d="M20 34l-2-6 6 1z" fill="#6B4A2A" stroke="#6B4A2A" stroke-width="2" stroke-linejoin="round"/><circle cx="84" cy="60" r="2.5" fill="#6B4A2A"/>${HI(40, 56, 9, 3, 30)}`,
+    carrot: `<g transform="rotate(-25 50 55)"><path d="M48 32C42 22 36 18 32 20M50 32C50 20 50 14 50 12M52 32C58 22 64 18 68 20" fill="none" stroke="#5FA53A" stroke-width="4" stroke-linecap="round"/><path d="M38 34C44 30 56 30 62 34C60 56 54 74 50 86C46 74 40 56 38 34Z" ${S("#F28C28", "#B95E10")}/><path d="M42 46h6M52 56h6M45 66h5" stroke="#B95E10" stroke-width="2" stroke-linecap="round"/></g>`,
+    sweetpotato: `<path d="M16 56C16 40 48 34 70 38C86 42 88 60 76 66C58 76 18 74 16 56Z" ${S("#B5604A", "#7E3D2C")}/><path d="M34 50h4M56 46h4M62 62h4M40 64h4" stroke="#7E3D2C" stroke-width="2" stroke-linecap="round"/>${HI(32, 48, 8, 3)}`,
+    mango: `<path d="M28 60C24 40 44 26 62 30C80 34 82 56 70 70C58 82 32 78 28 60Z" ${S("#F6A532", "#C06A14")}/><path d="M56 34C72 36 80 54 70 68C64 60 58 46 56 34Z" fill="#E9573F" opacity=".55"/>${HI(38, 50, 6, 9, 20)}${STEM(60, 30, 8)}${LEAF(60, 24, -15, 0.85)}`,
+    corn: `<g transform="rotate(30 50 50)"><ellipse cx="50" cy="44" rx="14" ry="32" ${S("#F6D04D", "#C9A01E")}/>${[24, 32, 40, 48, 56, 64].map(y => `<path d="M38 ${y}h24" stroke="#C9A01E" stroke-width="1.5"/>`).join("")}<path d="M45 14V74M55 14V74" stroke="#C9A01E" stroke-width="1.5"/><path d="M50 86C34 80 30 62 36 46C40 62 46 70 50 86ZM50 86C66 80 70 62 64 46C60 62 54 70 50 86Z" ${S("#6DB33F", "#3F7A22", 2)}/></g>`,
+    courgette: `<g transform="rotate(-25 50 52)"><rect x="16" y="42" width="68" height="20" rx="10" ${S("#3E7D2E", "#24501A")}/><path d="M24 48H74M24 56H74" stroke="#6FAE55" stroke-width="2" stroke-dasharray="7 5"/><rect x="82" y="48" width="8" height="8" rx="2" ${S("#8DB05A", "#5E7A33", 2)}/></g>`,
+    cucumber: `<g transform="rotate(-25 50 52)"><rect x="14" y="40" width="72" height="24" rx="12" ${S("#5FA34A", "#35702A")}/>${[[26, 47], [40, 55], [54, 47], [68, 55], [33, 57], [61, 45]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="#35702A"/>`).join("")}${HI(40, 45, 12, 2.5, 0)}</g>`,
+    cauliflower: `<path d="M20 60C14 74 30 86 50 84C70 86 86 74 80 60C70 70 30 70 20 60Z" ${S("#6DB33F", "#3F7A22")}/>${[[38, 44], [50, 38], [62, 44], [32, 56], [44, 54], [56, 54], [68, 56], [50, 64], [38, 64], [62, 64]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="10" ${S("#F6F1E0", "#CFC6A6", 2)}/>`).join("")}`,
+    aubergine: `<path d="M44 34C30 44 24 72 40 82C56 92 76 78 70 58C68 44 60 36 52 32Z" ${S("#5B2A6E", "#3A1848")}/>${HI(38, 58, 4, 12, 15)}<path d="M38 36C44 26 58 26 62 36L55 33L50 38L44 33Z" ${S("#5FA53A", "#3F7A22", 2)}/><path d="M50 28V18" stroke="#3F7A22" stroke-width="4" stroke-linecap="round"/>`,
+    squash: `<path d="M44 22C54 20 58 28 58 40C58 48 72 54 72 68C72 84 32 86 30 70C28 56 42 48 42 40C42 30 38 24 44 22Z" ${S("#E9C08A", "#B88A4E")}/><path d="M34 68C36 78 66 80 68 68C64 74 38 74 34 68Z" fill="#E3A86A" opacity=".7"/>${HI(46, 36, 3, 8, 0)}<path d="M50 22V14" stroke="#6B8A3A" stroke-width="4" stroke-linecap="round"/>`,
+    cabbage: `<circle cx="50" cy="54" r="30" ${S("#8CC665", "#4E8A30")}/><path d="M50 26C40 40 40 66 50 84M50 26C60 40 60 66 50 84M22 50C34 46 46 50 50 58M78 50C66 46 54 50 50 58" fill="none" stroke="#4E8A30" stroke-width="2"/><path d="M22 46C18 60 26 78 40 84C28 72 24 60 22 46ZM78 46C82 60 74 78 60 84C72 72 76 60 78 46Z" fill="#6FAE4A" stroke="#4E8A30" stroke-width="2"/>`,
+    coconut: `<circle cx="50" cy="54" r="29" ${S("#7A4E2D", "#4E3018")}/>${[[30, 44, 36, 40], [62, 70, 68, 66], [34, 70, 40, 72], [64, 40, 70, 44], [48, 78, 54, 80]].map(([a, b, c, d]) => `<path d="M${a} ${b}L${c} ${d}" stroke="#4E3018" stroke-width="2" stroke-linecap="round"/>`).join("")}<circle cx="44" cy="44" r="3.5" fill="#3A2210"/><circle cx="56" cy="44" r="3.5" fill="#3A2210"/><circle cx="50" cy="53" r="3.5" fill="#3A2210"/>`,
+    celery: `${[[38, -8], [46, -3], [54, 3], [62, 8]].map(([x, r]) => `<rect x="${x - 5}" y="30" width="10" height="56" rx="5" transform="rotate(${r} ${x} 86)" ${S("#A8D46F", "#6C9A3A", 2)}/>`).join("")}${LEAF(30, 30, -120, 0.8)}${LEAF(44, 24, -100, 0.8)}${LEAF(56, 22, -80, 0.8)}${LEAF(70, 28, -60, 0.8)}`,
+    pineapple: `<path d="M50 34L40 12L48 22L50 8L52 22L60 12Z" ${S("#5FA53A", "#3F7A22", 2)}/><ellipse cx="50" cy="60" rx="21" ry="27" ${S("#F2B53A", "#B57E14")}/><path d="M34 44L62 84M40 36L70 72M30 58L52 86M66 44L38 84M60 36L30 72M70 58L48 86" stroke="#B57E14" stroke-width="1.6" opacity=".7"/>`,
+    cantaloupe: `<circle cx="50" cy="54" r="30" ${S("#E8C88A", "#B08D4E")}/><path d="M30 34C40 50 40 64 30 76M44 26C52 44 52 66 44 84M58 26C50 44 50 66 58 84M72 34C62 50 62 64 72 76M22 50C40 46 60 46 78 50M24 66C40 62 60 62 76 66" fill="none" stroke="#B08D4E" stroke-width="1.6" opacity=".7"/>${HI(38, 42, 7, 4)}`,
+    honeydew: `<circle cx="50" cy="54" r="30" ${S("#CFE6A0", "#93B25E")}/><path d="M34 32C26 46 26 64 34 78M66 32C74 46 74 64 66 78" fill="none" stroke="#93B25E" stroke-width="1.6" opacity=".6"/>${HI(38, 42, 8, 5)}`,
+    lettuce: `<path d="M50 88C34 78 26 50 34 20C44 34 48 60 50 88Z" ${S("#7DBE4E", "#4E8A30")}/><path d="M50 88C66 78 74 50 66 20C56 34 52 60 50 88Z" ${S("#7DBE4E", "#4E8A30")}/><path d="M50 88C42 70 40 40 50 14C60 40 58 70 50 88Z" ${S("#A6D46A", "#4E8A30")}/><path d="M50 84V22" stroke="#F2F7E6" stroke-width="2.5"/>`,
+    leek: `<g transform="translate(50 54) scale(.86) translate(-50 -50) rotate(-30 50 50)"><rect x="43" y="46" width="14" height="42" rx="6" ${S("#F2F4E6", "#B9BE9A", 2)}/><rect x="43" y="34" width="14" height="16" fill="#C6E39A"/><path d="M44 36C38 22 34 14 30 8C40 12 46 22 50 34C54 22 60 12 70 8C66 14 62 22 56 36Z" ${S("#3E7D2E", "#24501A", 2)}/><path d="M46 88l-2 6M50 88v7M54 88l2 6" stroke="#B9BE9A" stroke-width="2" stroke-linecap="round"/></g>`,
+    rhubarb: `<g transform="translate(50 56) scale(.84) translate(-50 -50) rotate(-30 50 50)"><rect x="45" y="36" width="10" height="56" rx="5" ${S("#D9415A", "#9C2238", 2)}/><path d="M50 38C30 38 18 26 24 12C34 18 42 10 50 16C58 10 66 18 76 12C82 26 70 38 50 38Z" ${S("#6DB33F", "#3F7A22", 2)}/></g>`,
+    watermelon: `<ellipse cx="50" cy="54" rx="38" ry="27" ${S("#3F8A35", "#24561E")}/><path d="M24 36C30 48 30 60 24 72M38 29C44 44 44 64 38 80M52 27C58 44 58 64 52 81M66 29C72 44 72 64 66 80M78 38C82 48 82 60 78 70" fill="none" stroke="#24561E" stroke-width="3.5" opacity=".7"/>${HI(36, 42, 10, 4)}`,
+    pumpkin: `<path d="M50 32C50 24 54 18 60 16" fill="none" stroke="#6B8A3A" stroke-width="5" stroke-linecap="round"/><ellipse cx="34" cy="58" rx="16" ry="24" ${S("#F08A24", "#B85E10")}/><ellipse cx="66" cy="58" rx="16" ry="24" ${S("#F08A24", "#B85E10")}/><ellipse cx="50" cy="58" rx="16" ry="26" ${S("#F59A36", "#B85E10")}/>${HI(46, 46, 3, 8, 0)}`,
+  };
+})();
+// NHS comparison for each week (wording from the week's text), and which picture to show.
+const SIZES = {
+  2: ["a tiny ball of cells", "cells"], 3: ["a tiny ball of cells", "cells"],
+  4: ["the size of a poppy seed", "poppy"], 5: ["the size of a sesame seed", "sesame"], 6: ["the size of a baked bean", "bean"],
+  7: ["the size of a grape", "grape"], 8: ["the size of a raspberry", "raspberry"], 9: ["the size of a strawberry", "strawberry"],
+  10: ["the size of a small apricot", "apricot"], 11: ["the size of a fig", "fig"], 12: ["the size of a plum", "plum"],
+  13: ["the size of a peach", "peach"], 14: ["the size of a kiwi fruit", "kiwi"], 15: ["the size of an apple", "apple"],
+  16: ["the size of an avocado", "avocado"], 17: ["the size of a pomegranate", "pomegranate"], 18: ["the size of a bell pepper", "pepper"],
+  19: ["the size of a beef tomato", "tomato"], 20: ["the size of a banana", "banana"], 21: ["the size of a carrot", "carrot"],
+  22: ["the size of a sweet potato", "sweetpotato"], 23: ["the size of a large mango", "mango"], 24: ["the size of a corn on the cob", "corn"],
+  25: ["the size of a courgette", "courgette"], 26: ["the size of a cucumber", "cucumber"], 27: ["the size of a head of cauliflower", "cauliflower"],
+  28: ["the size of an aubergine", "aubergine"], 29: ["the size of a butternut squash", "squash"], 30: ["the size of a cabbage", "cabbage"],
+  31: ["the weight of a coconut", "coconut"], 32: ["the length of a bunch of celery", "celery"], 33: ["the size of a pineapple", "pineapple"],
+  34: ["the size of a cantaloupe melon", "cantaloupe"], 35: ["the size of a honeydew melon", "honeydew"], 36: ["the size of a romaine lettuce", "lettuce"],
+  37: ["the length of a leek", "leek"], 38: ["the length of a stick of rhubarb", "rhubarb"], 39: ["the size of a watermelon", "watermelon"],
+  40: ["the size of a pumpkin", "pumpkin"], 41: ["the size of a pumpkin, and ready to meet you", "pumpkin"],
+};
+const sizeArt = key => `<svg viewBox="0 0 100 100" aria-hidden="true">${ART[key]}</svg>`;
+
 // ---- Day sheet ----
 let sheetDay = null, booking = false;
 function openSheet(n) {
@@ -593,84 +692,116 @@ function symptomList(c, extra) {
   return { out: out.sort((a, b) => a.i - b.i) };
 }
 
+// ---- Day sheet content ----
+const ICON = {
+  tip: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  call: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5 9 3l1.6 4.2-2 1.4a11 11 0 0 0 6.8 6.8l1.4-2L21 15l-.5 2.4c-.2 1-1.1 1.6-2.1 1.6C10.6 19 5 13.4 5 5.6c0-1 .7-1.9 1.6-2.1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
+};
+const callout = (body, title, kind = "tip") =>
+  `<div class="callout ${kind === "call" ? "call" : ""}"><span class="ci">${ICON[kind]}</span><div>${title ? `<b>${esc(title)}</b>` : ""}${body}</div></div>`;
+// Body paragraphs that open with a question ("Am I pregnant? ...") read better as a callout.
+const bodyParas = arr => (arr || []).map(p => {
+  const m = p.match(/^([^.?!]{3,60}\?)\s+(.+)$/);
+  return m ? callout(`<p>${esc(m[2])}</p>`, m[1]) : `<p>${esc(p)}</p>`;
+}).join("");
+let sheetTab = "baby";
+const TABS = [["baby", "Baby"], ["body", "Body"], ["symptoms", "Symptoms"], ["todo", "To do"]];
+
 async function renderSheet() {
   await dataReady;
   if (sheetDay === null) return;
   const n = sheetDay, info = dayInfo(n), c = weekContent(info.week);
   const due = dueNum(), left = due - n;
   $("sheet-title").textContent = fmtLong(n);
-  $("sheet-sub").textContent = `Week ${info.week}, day ${info.dow} · ${ordinal(info.tri)} trimester · ` +
-    (left > 0 ? `${plural(left, "day")} to go` : left === 0 ? "due date" : `${plural(-left, "day")} past due`);
+  $("sheet-sub").textContent = `Week ${info.week}, day ${info.dow} · ${ordinal(info.tri)} trimester`;
   $("prev-week").disabled = n - 7 < startNum();
   $("next-week").disabled = n + 7 > endNum();
 
   let h = "";
-  // Appointments
+  // At a glance: size picture, week and progress.
+  const size = SIZES[Math.max(2, Math.min(41, info.week))];
+  const pct = Math.max(0, Math.min(100, info.g / TERM * 100));
+  h += `<div class="hero">
+    <div class="art">${sizeArt(size[1])}</div>
+    <div class="hero-t">
+      <div class="hero-w">Week ${info.week}</div>
+      <div class="hero-s">Baby is about ${esc(size[0])}</div>
+      <div class="bar" role="img" aria-label="${Math.round(pct)}% of the way to the due date"><span style="width:${pct}%"></span><i style="left:${13 * 7 / TERM * 100}%"></i><i style="left:${28 * 7 / TERM * 100}%"></i></div>
+      <div class="mini">${left > 0 ? `${plural(left, "day")} to go` : left === 0 ? "Due date today" : `${plural(-left, "day")} past due`}</div>
+    </div></div>`;
+
+  // Appointments on this day; booking is offered only inside an appointment's window.
   const appts = [...info.booked, ...info.windows];
-  h += `<section>`;
   if (appts.length) {
-    h += `<h3>Appointments</h3>` + appts.map(a => `<div class="appt-box"><b>${esc(a.title)}</b>
+    h += `<div class="appts">` + appts.map(a => `<div class="appt-box"><b>${esc(a.title)}</b>
       <div class="mini">${a.booked ? `Booked for ${fmt(a.booked.num)}${a.booked.time ? " at " + esc(a.booked.time) : ""}${a.booked.note ? " · " + esc(a.booked.note) : ""}` : `Usually ${fmtRange(a.fromNum, a.toNum)}`}</div>
-      <p class="mini" style="color:var(--text)">${esc(a.text)}</p></div>`).join("");
+      <p class="mini" style="color:var(--text)">${esc(a.text)}</p>
+      ${!a.booked && booking !== a.id ? `<button class="linkish" data-book="${a.id}">Book it for ${fmt(n, { weekday: "short", day: "numeric", month: "short" })}</button>` : ""}
+      ${booking === a.id ? `<div class="appt-form">
+        <div class="row"><input type="time" id="book-time" aria-label="Time"><input type="text" id="book-note" placeholder="Note, e.g. where it is" maxlength="120" aria-label="Note"></div>
+        <div class="row"><button class="primary" id="book-save" style="width:auto;flex:1">Save</button><button id="book-cancel">Cancel</button></div></div>` : ""}
+      </div>`).join("") + `</div>`;
   }
-  if (!booking) {
-    h += `<button id="book-here" style="width:100%">Book an appointment on this day</button>`;
-  } else {
-    const opts = appointments().map(a => `<option value="${a.id}" ${info.windows[0] && info.windows[0].id === a.id ? "selected" : ""}>${esc(a.title)}</option>`).join("");
-    h += `<h3>Book an appointment on ${fmt(n)}</h3><div class="appt-form">
-      <select id="book-which" aria-label="Which appointment">${opts}</select>
-      <div class="row"><input type="time" id="book-time" aria-label="Time"><input type="text" id="book-note" placeholder="Note, e.g. where it is" maxlength="120" aria-label="Note"></div>
-      <div class="row"><button class="primary" id="book-save" style="width:auto;flex:1">Save</button><button id="book-cancel">Cancel</button></div></div>`;
-  }
-  h += `</section>`;
 
   if (!c) {
-    h += `<section><p class="sub">Week-by-week guide unavailable offline until the app has loaded once online.</p></section>`;
+    h += `<p class="sub">Week-by-week guide unavailable offline until the app has loaded once online.</p>`;
   } else {
-    h += `<section><p class="lead">${esc(c.intro)}</p></section>`;
-    if (c.body.length) h += `<section><h3>What's happening in your body</h3>${paras(c.body)}</section>`;
-    if (c.baby.length) h += `<section><h3>What your baby looks like</h3>${paras(c.baby)}</section>`;
-    if (c.notes.length) h += `<section><h3>This week</h3>${c.notes.map(x => (x.title ? `<h4 style="margin:8px 0 4px">${esc(x.title)}</h4>` : "") + paras(x.text)).join("")}</section>`;
-
     // Symptoms for this day
     const key = toStr(n);
     const today = new Set(state.symptoms[key] || []), off = new Set(state.symptomsOff[key] || []);
     const carried = new Set([...carriedSymptoms(n)].filter(id => !off.has(id) && !today.has(id)));
-    const ticked = new Set([...today, ...carried]);
     const { out } = symptomList(c, [...today]);
-    h += `<section><h3>Symptoms today</h3><p class="mini">Tick any you have on ${fmt(n)}. Ticks carry on to later days in a lighter shade; untick when it's gone.</p>
-      <ul class="checks">${out.map(s => `<li><label><input type="checkbox" data-sym="${esc(s.id)}" ${ticked.has(s.id) ? "checked" : ""}${carried.has(s.id) ? ' class="carried"' : ""}><span>${esc(s.label)}</span></label></li>`).join("")}</ul>
-      <div class="row" style="margin-top:8px"><input type="text" id="add-sym" placeholder="Add your own" maxlength="60" aria-label="Add your own symptom"><button id="add-sym-go">Add</button></div>
-      <p class="warnline">Bleeding, severe pain, or worried about anything? Call your midwife or NHS 111.</p></section>`;
+    const nSym = out.filter(s => today.has(s.id) || carried.has(s.id)).length;
+    const todo = c.actions.filter(a => !state.done[a.id]).length;
+    const badge = { symptoms: nSym, todo };
 
-    if (c.actions.length) {
-      h += `<section><h3>Things to do</h3><ul class="checks">${c.actions.map(a => `<li><label><input type="checkbox" data-done="${a.id}" ${state.done[a.id] ? "checked" : ""}><span class="${state.done[a.id] ? "done" : ""}">${esc(a.title)}</span></label><div class="detail">${paras(a.text)}</div></li>`).join("")}</ul></section>`;
+    h += `<div class="tabs" role="tablist">${TABS.map(([id, label]) => `<button role="tab" data-tab="${id}" aria-selected="${sheetTab === id}">${label}${badge[id] ? `<span class="badge">${badge[id]}</span>` : ""}</button>`).join("")}</div>`;
+
+    let p = "";
+    if (sheetTab === "baby") {
+      p += `<p class="lead">${esc(c.intro)}</p>`;
+      if (c.baby.length) p += `<h3>What your baby looks like</h3>${bodyParas(c.baby)}`;
+    } else if (sheetTab === "body") {
+      if (c.body.length) p += `<h3>What's happening in your body</h3>${bodyParas(c.body)}`;
+      p += c.notes.map(x => callout(paras(x.text), x.title)).join("");
+      if (c.more.length) p += `<details class="more"><summary>More this week</summary>${c.more.map(x => `<h4>${esc(x.title)}</h4>${paras(x.text)}`).join("")}</details>`;
+    } else if (sheetTab === "symptoms") {
+      p += `<p class="mini">Tap any you have on ${fmt(n)}. Light green ones carried over from an earlier day; tap to clear.</p>
+        <div class="chips">${out.map(s => { const st = today.has(s.id) ? "on" : carried.has(s.id) ? "carried" : ""; return `<button class="chip ${st}" data-sym="${esc(s.id)}" aria-pressed="${!!st}">${esc(s.label)}</button>`; }).join("")}</div>
+        <div class="row" style="margin-top:12px"><input type="text" id="add-sym" placeholder="Add your own" maxlength="60" aria-label="Add your own symptom"><button id="add-sym-go">Add</button></div>
+        ${callout("<p>Bleeding, severe pain, or worried about anything? Call your midwife or NHS 111.</p>", "", "call")}`;
+    } else {
+      p += c.actions.length
+        ? `<ul class="checks">${c.actions.map(a => `<li><label><input type="checkbox" data-done="${a.id}" ${state.done[a.id] ? "checked" : ""}><span class="${state.done[a.id] ? "done" : ""}">${esc(a.title)}</span></label><div class="detail">${paras(a.text)}</div></li>`).join("")}</ul>`
+        : `<p class="sub">Nothing new to do this week.</p>`;
     }
-    if (c.more.length) {
-      h += `<section><details class="more"><summary>More this week</summary>${c.more.map(x => `<h4>${esc(x.title)}</h4>${paras(x.text)}`).join("")}</details></section>`;
-    }
-    h += `<section><p><a href="${esc(c.url)}" target="_blank" rel="noopener">Read the full NHS guide for week ${Math.max(4, Math.min(41, info.week))}</a></p>
-      <p class="src">${c.n < 4 ? "This week's note is written for this app; the NHS guide starts at week 4." : "Rewritten from the NHS week-by-week guide. © Crown copyright for the original."}</p></section>`;
+    h += `<div class="panel" role="tabpanel">${p}</div>`;
+    h += `<div class="sheet-foot"><p><a href="${esc(c.url)}" target="_blank" rel="noopener">Read the full NHS guide for week ${Math.max(4, Math.min(41, info.week))}</a></p>
+      <p class="src">${c.n < 4 ? "This week's note is written for this app; the NHS guide starts at week 4." : "Rewritten from the NHS week-by-week guide. © Crown copyright for the original."}</p></div>`;
   }
-  const body = $("sheet-body");
+  const body = $("sheet-body"), keep = body.scrollTop;
   body.innerHTML = h;
+  body.scrollTop = keep;
 
-  const bh = $("book-here");
-  if (bh) bh.onclick = () => { booking = true; renderSheet(); };
+  body.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
+    sheetTab = b.dataset.tab;
+    const tabsTop = body.querySelector(".tabs").offsetTop;
+    renderSheet().then(() => { if (body.scrollTop > tabsTop) body.scrollTop = tabsTop; });
+  });
+  body.querySelectorAll("[data-book]").forEach(b => b.onclick = () => { booking = b.dataset.book; renderSheet(); });
   if ($("book-cancel")) $("book-cancel").onclick = () => { booking = false; renderSheet(); };
   if ($("book-save")) $("book-save").onclick = () => {
-    state.appts[$("book-which").value] = { date: toStr(n), time: $("book-time").value, note: $("book-note").value.trim() };
+    state.appts[booking] = { date: toStr(n), time: $("book-time").value, note: $("book-note").value.trim() };
     save(); booking = false; render(); renderSheet();
   };
-  body.querySelectorAll("[data-sym]").forEach(cb => cb.onchange = () => {
-    setSymptom(n, cb.dataset.sym, cb.checked);
-    cb.classList.remove("carried");
-    save();
+  body.querySelectorAll("[data-sym]").forEach(b => b.onclick = () => {
+    const was = b.classList.contains("on") || b.classList.contains("carried");
+    setSymptom(n, b.dataset.sym, !was);
+    save(); renderSheet();
   });
   body.querySelectorAll("[data-done]").forEach(cb => cb.onchange = () => {
     state.done[cb.dataset.done] = cb.checked; save();
-    cb.nextElementSibling.classList.toggle("done", cb.checked);
-    renderToday();
+    renderToday(); renderSheet();
   });
   const addGo = $("add-sym-go");
   if (addGo) {
