@@ -1,13 +1,16 @@
 // Network first so updates show up straight away. Only good responses are
 // cached; on an error page (404, 5xx) or when offline, the cached copy wins.
-const CACHE = "melilou-maker-v1";
+// Other apps on the same site share CacheStorage, so only our own old caches
+// are cleared.
+const APP = "melilou-maker";
+const CACHE = APP + "-v1";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith(APP + "-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
