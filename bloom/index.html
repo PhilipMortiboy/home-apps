@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Bloom</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bloom">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#F6FAF2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root {
+  --bg: #F6FAF2;
+  --card: #FFFFFF;
+  --text: #173404;
+  --muted: #4E6545;
+  --line: #D5E4CB;
+  --accent: #5FA53A;
+  --on-accent: #102A06;
+  --danger: #A32D2D;
+  --warn: #A86200;
+  /* Greens match Melalou Maker. */
+  --t1: #EEF7E6;   --t1-text: #173404;
+  --t2: #D8EDC4;   --t2-text: #173404;
+  --t3: #B9DE7A;   --t3-text: #173404;
+  --due: #5FA53A;  --due-text: #102A06;
+  --over: #EBEEE8; --over-text: #4E6545;
+  /* Gold is reserved for appointments: the window outline and the booked dot. */
+  --mark: #C9971C;
+  --today: #3A3A38;
+  --empty-text: #6F7F68;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+body.sheet-open { overflow: hidden; }
+main { max-width: 520px; margin: 0 auto; padding: 16px; }
+header { display: flex; align-items: center; gap: 12px; margin: 8px 0 16px; }
+header img { width: 48px; height: 48px; border-radius: 12px; }
+h1 { font-size: 22px; margin: 0; line-height: 1.2; font-weight: 600; }
+.tagline { margin: 0; font-size: 13px; color: var(--muted); }
+h2 { font-size: 17px; margin: 0 0 12px; font-weight: 600; }
+h3 { font-size: 15px; margin: 16px 0 6px; font-weight: 600; }
+p { margin: 0 0 8px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+.big { font-size: 26px; font-weight: 600; line-height: 1.2; margin: 0; }
+.sub { margin: 4px 0 0; color: var(--muted); }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.fact { background: var(--bg); border-radius: 12px; padding: 10px 12px; }
+.fact .label { font-size: 13px; color: var(--muted); }
+.fact .value { font-weight: 600; }
+.pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 14px; font-weight: 600; margin-top: 8px; }
+button, .btn {
+  font: inherit; font-size: 15px; border-radius: 10px; padding: 10px 14px; min-height: 44px;
+  border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer;
+}
+button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; width: 100%; }
+button.link { border: none; background: none; color: var(--muted); padding: 4px 8px; min-height: 0; text-decoration: underline; }
+button.danger { color: var(--danger); }
+input[type=date], input[type=time], input[type=text], select, textarea {
+  font: inherit; font-size: 16px; color: var(--text); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-height: 44px;
+}
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row > input[type=date], .row > input[type=text] { flex: 1; min-width: 0; }
+.error { color: var(--danger); font-size: 14px; margin: 6px 0 0; }
+.error:empty { display: none; }
+.setting { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.setting:first-of-type { border-top: none; }
+.setting .hint { display: block; font-size: 13px; color: var(--muted); }
+.setting input[type=date] { max-width: 170px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 14px; border-radius: 4px; display: inline-block; position: relative; }
+.month { margin-bottom: 20px; }
+.month h3 { margin: 0 0 8px; }
+.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.dow { font-size: 12px; color: var(--muted); text-align: center; }
+.day {
+  position: relative; aspect-ratio: 1; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  font-size: 14px; color: var(--empty-text); border: none; padding: 0; min-height: 0; background: transparent;
+}
+button.day { cursor: pointer; }
+.day.t1 { background: var(--t1); color: var(--t1-text); }
+.day.t2 { background: var(--t2); color: var(--t2-text); }
+.day.t3 { background: var(--t3); color: var(--t3-text); }
+.day.over { background: var(--over); color: var(--over-text); }
+.day.due { background: var(--due); color: var(--due-text); font-weight: 700; }
+.day.appt { box-shadow: inset 0 0 0 3.5px var(--mark); }
+.day.booked { box-shadow: inset 0 0 0 3.5px var(--mark); }
+.day.booked::after { content: ""; position: absolute; bottom: 5px; left: 50%; margin-left: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--mark); }
+.day.today span { background: var(--today); color: #FFFFFF; font-weight: 700; border-radius: 50%; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; }
+.note { font-size: 13px; color: var(--muted); text-align: center; margin: 8px 0 24px; }
+details summary { cursor: pointer; font-weight: 600; font-size: 17px; list-style: none; }
+details summary::-webkit-details-marker { display: none; }
+details summary::after { content: " ›"; color: var(--muted); }
+details[open] summary::after { content: " ⌄"; }
+details[open] > summary { margin-bottom: 12px; }
+textarea { width: 100%; min-height: 90px; font-size: 13px; margin-top: 8px; }
+.hidden { display: none !important; }
+.checks { list-style: none; margin: 0; padding: 0; }
+.checks li { border-top: 1px solid var(--line); }
+.checks li:first-child { border-top: none; }
+.checks label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; cursor: pointer; min-height: 44px; }
+.checks input[type=checkbox] { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: var(--accent); }
+.checks .done { color: var(--muted); text-decoration: line-through; }
+.checks .detail { font-size: 14px; color: var(--muted); margin: -4px 0 10px 32px; }
+.checks .detail p { margin-bottom: 6px; }
+.appt-list { list-style: none; margin: 0; padding: 0; }
+.appt-list > li { border-top: 1px solid var(--line); padding: 10px 0; }
+.appt-list > li:first-child { border-top: none; }
+.appt-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.appt-head .when { font-size: 14px; color: var(--muted); }
+.appt-head .booked-when { font-size: 14px; font-weight: 600; color: var(--text); }
+.appt-form { display: grid; gap: 8px; margin-top: 10px; }
+.appt-form .row input[type=time] { width: 120px; }
+.mini { font-size: 13px; color: var(--muted); }
+.warnline { font-size: 14px; background: var(--bg); border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
+.backup-age.stale { color: var(--warn); font-weight: 600; }
+.todo button.tick { min-height: 0; padding: 0; border: none; background: none; }
+
+/* Bottom sheet */
+.backdrop { position: fixed; inset: 0; background: rgba(10, 25, 5, 0.4); z-index: 10; }
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; height: 88vh; height: 88dvh;
+  max-width: 560px; margin: 0 auto; background: var(--card); border-radius: 18px 18px 0 0;
+  display: flex; flex-direction: column; box-shadow: 0 -4px 24px rgba(0,0,0,0.15);
+}
+.sheet-top { display: flex; align-items: flex-start; gap: 8px; padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+.sheet-top .t { flex: 1; min-width: 0; }
+.sheet-top .t h2 { margin: 0; }
+.sheet-top .close { min-width: 44px; font-size: 18px; padding: 0; }
+.sheet-nav { display: flex; justify-content: space-between; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+.sheet-nav button { flex: 1; min-height: 38px; padding: 6px 10px; font-size: 14px; }
+.sheet-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 16px calc(24px + env(safe-area-inset-bottom)); }
+.sheet-body section { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.sheet-body section:last-child { border-bottom: none; }
+.sheet-body section > h3:first-child { margin-top: 0; }
+.sheet-body details { margin-top: 8px; }
+.sheet-body details summary { font-size: 15px; }
+.sheet-body .more h4 { font-size: 15px; margin: 12px 0 4px; }
+.appt-box { background: var(--bg); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; box-shadow: inset 0 0 0 2px var(--mark); }
+.appt-box .mini { margin-top: 4px; }
+.lead { font-size: 17px; }
+.src { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.svg" alt="">
+    <div>
+      <h1>Bloom</h1>
+      <p class="tagline">tagline to come</p>
+    </div>
+  </header>
+
+  <section class="card hidden" id="setup">
+    <h2>Let's get started</h2>
+    <p class="sub" style="margin-top:0">Enter the date of conception. Everything else is worked out from it, and you can change it later.</p>
+    <div class="row" style="margin-top:12px">
+      <input type="date" id="setup-date" aria-label="Conception date">
+      <button class="primary" id="setup-go" style="width:auto">Start</button>
+    </div>
+    <p class="error" id="setup-error" role="alert"></p>
+  </section>
+
+  <div id="app" class="hidden">
+    <section class="card" id="today"></section>
+
+    <section class="card">
+      <h2>Calendar</h2>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--t1);border:1px solid var(--line)"></i>1st trimester</span>
+        <span><i class="sw" style="background:var(--t2)"></i>2nd</span>
+        <span><i class="sw" style="background:var(--t3)"></i>3rd</span>
+        <span><i class="sw" style="background:var(--due)"></i>Due date</span>
+        <span><i class="sw" style="box-shadow: inset 0 0 0 3px var(--mark)"></i>Appointment due</span>
+        <span><i class="sw" style="background:var(--mark);width:8px;height:8px;border-radius:50%"></i>Booked</span>
+      </div>
+      <button id="toggle-past" class="hidden" style="width:100%;margin-bottom:12px"></button>
+      <div id="calendar"></div>
+      <p class="mini" style="margin:0">Tap a day to see what to expect that week.</p>
+    </section>
+
+    <section class="card">
+      <details id="appts-details">
+        <summary>Appointments</summary>
+        <p class="sub" style="margin-top:0">When to expect each NHS antenatal appointment. Add the date once it's booked.</p>
+        <ul class="appt-list" id="appt-list"></ul>
+      </details>
+    </section>
+
+    <section class="card">
+      <details>
+        <summary>Settings</summary>
+        <div class="setting">
+          <label for="set-conception">Conception date</label>
+          <input type="date" id="set-conception">
+        </div>
+        <div class="setting">
+          <label for="set-scan">Due date from dating scan<span class="hint">Optional. Overrides the calculated date.</span></label>
+          <div style="text-align:right">
+            <input type="date" id="set-scan">
+            <button class="link" id="clear-scan">Clear</button>
+          </div>
+        </div>
+        <div class="setting">
+          <label for="set-first">First baby<span class="hint">Shows the extra 25, 31 and 40-week appointments</span></label>
+          <input type="checkbox" id="set-first" style="width:24px;height:24px;accent-color:var(--accent)">
+        </div>
+        <p class="error" id="settings-error" role="alert"></p>
+        <div class="setting">
+          <span>Start again<span class="hint">Deletes everything in the app</span></span>
+          <button class="danger" id="reset">Reset</button>
+        </div>
+      </details>
+    </section>
+
+    <section class="card">
+      <details id="backup-details">
+        <summary>Backup</summary>
+        <p class="sub" style="margin-top:0">Your data is kept only on this phone. Copy a backup now and then, and keep it somewhere safe such as Notes.</p>
+        <p class="sub backup-age" id="backup-age"></p>
+        <div class="row" style="margin-top:12px">
+          <button id="copy-backup">Copy backup</button>
+          <button id="show-restore">Restore a backup</button>
+        </div>
+        <p class="sub" id="backup-msg" role="status"></p>
+        <div id="restore-box" class="hidden">
+          <textarea id="restore-text" placeholder='{"conception":"2026-10-02", …}' aria-label="Backup text"></textarea>
+          <button id="do-restore" style="margin-top:8px">Restore</button>
+          <p class="error" id="restore-error" role="alert"></p>
+        </div>
+        <p class="sub hidden" id="manual-copy-label">Copying isn't available here. Select and copy this text instead:</p>
+        <textarea id="manual-copy" class="hidden" readonly aria-label="Backup text to copy"></textarea>
+      </details>
+    </section>
+  </div>
+
+  <p class="note">Dates are estimates. Based on NHS guidance; not medical advice.<br>For urgent advice call your midwife or NHS 111. In an emergency call 999.</p>
+</main>
+
+<div class="backdrop hidden" id="backdrop"></div>
+<div class="sheet hidden" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+  <div class="sheet-top">
+    <div class="t"><h2 id="sheet-title"></h2><div class="mini" id="sheet-sub"></div></div>
+    <button class="close" id="sheet-close" aria-label="Close">✕</button>
+  </div>
+  <div class="sheet-nav">
+    <button id="prev-week">‹ Prev week</button>
+    <button id="next-week">Next week ›</button>
+  </div>
+  <div class="sheet-body" id="sheet-body"></div>
+</div>
+
+<script>
+"use strict";
+const STORE_KEY = "bloom-v1";
+const DAY = 864e5;
+const CONCEPTION_GA = 14;      // conception = 2 weeks 0 days
+const TERM = 280;              // due date = 40 weeks 0 days
+const END_GA = 294;            // calendar runs to 42 weeks 0 days
+const MAX_PAST = 294 - 14;     // conception can't be more than 42 weeks ago (in GA terms)
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+// ---- Dates as UTC day numbers ----
+const toNum = s => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d) / DAY; };
+const toStr = n => new Date(n * DAY).toISOString().slice(0, 10);
+const todayNum = () => { const t = new Date(); return Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / DAY; };
+const validStr = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(toNum(s)) && toStr(toNum(s)) === s;
+const fmt = (n, opts = { weekday: "short", day: "numeric", month: "short" }) =>
+  new Date(n * DAY).toLocaleDateString("en-GB", { ...opts, timeZone: "UTC" });
+const fmtLong = n => fmt(n, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const fmtRange = (a, b) => a === b ? fmt(a, { day: "numeric", month: "short" }) : `${fmt(a, { day: "numeric", month: "short" })} – ${fmt(b, { day: "numeric", month: "short" })}`;
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+// ---- State ----
+function blank() {
+  return { conception: null, scanDue: null, firstBaby: true, appts: {}, symptoms: {}, custom: [], done: {}, lastBackup: null, showPast: false };
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) return { ...blank(), ...JSON.parse(raw) };
+  } catch {}
+  return blank();
+}
+let state = load();
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {} }
+
+// ---- Content ----
+let DATA = null;
+const dataReady = fetch("weeks.json").then(r => r.json()).then(d => { DATA = d; }).catch(() => {});
+const weekContent = w => {
+  if (!DATA) return null;
+  const n = Math.max(2, Math.min(41, w));
+  return DATA.weeks.find(x => x.n === n) || null;
+};
+
+// ---- Pregnancy maths ----
+// lmp = day number of "0 weeks 0 days". Everything is relative to it.
+function lmpNum() {
+  if (state.scanDue) return toNum(state.scanDue) - TERM;
+  return toNum(state.conception) - CONCEPTION_GA;
+}
+const dueNum = () => lmpNum() + TERM;
+const startNum = () => Math.min(toNum(state.conception), lmpNum() + CONCEPTION_GA);
+const endNum = () => lmpNum() + END_GA;
+const ga = n => n - lmpNum();
+const trimester = g => g < 13 * 7 ? 1 : g < 28 * 7 ? 2 : 3;
+const ordinal = t => ["", "1st", "2nd", "3rd"][t];
+const gaText = g => `${plural(Math.floor(g / 7), "week")}, ${plural(g % 7, "day")}`;
+
+function appointments() {
+  if (!DATA) return [];
+  return DATA.appointments.filter(a => state.firstBaby || !a.first).map(a => {
+    const from = lmpNum() + a.from[0] * 7 + a.from[1];
+    const to = lmpNum() + a.to[0] * 7 + a.to[1];
+    const b = state.appts[a.id];
+    const booked = b && b.date && validStr(b.date) ? { ...b, num: toNum(b.date) } : null;
+    return { ...a, fromNum: from, toNum: to, booked };
+  });
+}
+
+function dayInfo(n) {
+  const g = ga(n);
+  const apps = appointments();
+  return {
+    g, week: Math.floor(g / 7), dow: g % 7,
+    tri: trimester(g),
+    due: n === dueNum(), over: n > dueNum(),
+    windows: apps.filter(a => !a.booked && n >= a.fromNum && n <= a.toNum),
+    booked: apps.filter(a => a.booked && a.booked.num === n),
+  };
+}
+
+// ---- Rendering ----
+function render() {
+  const started = !!state.conception && validStr(state.conception);
+  $("setup").classList.toggle("hidden", started);
+  $("app").classList.toggle("hidden", !started);
+  if (!started) { $("setup-date").max = toStr(todayNum()); return; }
+  renderToday();
+  renderCalendar();
+  renderAppts();
+  renderSettings();
+  renderBackupAge();
+}
+
+function nextAppointment(t) {
+  const apps = appointments();
+  const upcoming = apps.map(a => a.booked
+      ? { a, key: a.booked.num, text: `${fmt(a.booked.num)}${a.booked.time ? " " + a.booked.time : ""}` }
+      : { a, key: Math.max(a.fromNum, t), end: a.toNum, text: `Due ${fmtRange(a.fromNum, a.toNum)}` })
+    .filter(x => x.a.booked ? x.key >= t : x.end >= t)
+    .sort((x, y) => x.key - y.key);
+  return upcoming[0] || null;
+}
+
+function todos(week) {
+  const c = weekContent(week);
+  if (!c) return [];
+  return c.actions.filter(a => !state.done[a.id]).slice(0, 3);
+}
+
+function renderToday() {
+  const t = todayNum(), g = ga(t), due = dueNum();
+  const el = $("today");
+  if (t > endNum()) {
+    el.innerHTML = `<p class="big">Past 42 weeks</p><p class="sub">Your due date was ${fmtLong(due)}.</p>`;
+    return;
+  }
+  const left = due - t;
+  const tri = trimester(g);
+  const nxt = nextAppointment(t);
+  const td = todos(Math.floor(g / 7));
+  el.innerHTML = `
+    <p class="big">${gaText(g)}</p>
+    <span class="pill" style="background:var(--t${tri});color:var(--t${tri}-text)">${ordinal(tri)} trimester</span>
+    <p class="sub">${left > 0 ? `${plural(left, "day")} to go` : left === 0 ? "Due today!" : `${plural(-left, "day")} past your due date`}</p>
+    <div class="facts">
+      <div class="fact"><div class="label">Due date</div><div class="value">${fmt(due, { day: "numeric", month: "short", year: "numeric" })}</div><div class="label">${state.scanDue ? "from dating scan" : "estimated"}</div></div>
+      <div class="fact"><div class="label">Next appointment</div>${nxt ? `<div class="value">${esc(nxt.a.title)}</div><div class="label">${esc(nxt.text)}</div>` : `<div class="value">None left</div>`}</div>
+    </div>
+    ${td.length ? `<h3>To do this week</h3><ul class="checks todo">${td.map(a => `<li><label><input type="checkbox" data-done="${a.id}"><span>${esc(a.title)}</span></label></li>`).join("")}</ul>` : ""}
+    <button style="width:100%;margin-top:12px" id="open-today">What to expect this week</button>`;
+  $("open-today").onclick = () => openSheet(t);
+  el.querySelectorAll("[data-done]").forEach(cb => cb.onchange = () => {
+    state.done[cb.dataset.done] = cb.checked; save();
+    setTimeout(renderToday, 250);
+  });
+}
+
+function renderCalendar() {
+  const t = todayNum(), s = startNum(), e = endNum();
+  const startD = new Date(s * DAY), endD = new Date(e * DAY), todayD = new Date(t * DAY);
+  const months = [];
+  for (let y = startD.getUTCFullYear(), m = startD.getUTCMonth(); y < endD.getUTCFullYear() || (y === endD.getUTCFullYear() && m <= endD.getUTCMonth()); m === 11 ? (y++, m = 0) : m++) months.push([y, m]);
+  const curIdx = months.findIndex(([y, m]) => y === todayD.getUTCFullYear() && m === todayD.getUTCMonth());
+  const pastCount = curIdx > 0 ? curIdx : (t > e ? months.length - 1 : 0);
+  const tp = $("toggle-past");
+  tp.classList.toggle("hidden", pastCount === 0);
+  tp.textContent = state.showPast ? "Hide earlier months" : `Show earlier months (${pastCount})`;
+  const shown = state.showPast ? months : months.slice(pastCount);
+  const apps = appointments();
+  let html = "";
+  for (const [y, m] of shown) {
+    const first = Date.UTC(y, m, 1) / DAY;
+    const days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    const lead = (new Date(first * DAY).getUTCDay() + 6) % 7; // Monday first
+    html += `<div class="month"><h3>${new Date(first * DAY).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })}</h3><div class="grid">`;
+    html += ["M", "T", "W", "T", "F", "S", "S"].map(d => `<div class="dow">${d}</div>`).join("");
+    html += "<div></div>".repeat(lead);
+    for (let d = 1; d <= days; d++) {
+      const n = first + d - 1;
+      if (n < s || n > e) { html += `<div class="day${n === t ? " today" : ""}"><span>${d}</span></div>`; continue; }
+      const g = ga(n);
+      const cls = ["day"];
+      const due = dueNum();
+      if (n === due) cls.push("due"); else if (n > due) cls.push("over"); else cls.push("t" + trimester(g));
+      if (n === t) cls.push("today");
+      const booked = apps.filter(a => a.booked && a.booked.num === n);
+      const win = apps.filter(a => !a.booked && n >= a.fromNum && n <= a.toNum);
+      if (booked.length) cls.push("booked"); else if (win.length) cls.push("appt");
+      let label = `${fmtLong(n)}, ${gaText(Math.max(0, g))}`;
+      if (n === due) label += ", due date";
+      if (booked.length) label += ", booked: " + booked.map(a => a.title).join(", ");
+      else if (win.length) label += ", appointment due: " + win.map(a => a.title).join(", ");
+      html += `<button class="${cls.join(" ")}" data-n="${n}" aria-label="${esc(label)}"><span>${d}</span></button>`;
+    }
+    html += "</div></div>";
+  }
+  const cal = $("calendar");
+  cal.innerHTML = html;
+  cal.querySelectorAll("button.day").forEach(b => b.onclick = () => openSheet(+b.dataset.n));
+}
+
+let openAppt = null;
+function apptForm(id, b) {
+  return `<div class="appt-form">
+    <div class="row"><input type="date" data-f="date" value="${esc(b.date || "")}" aria-label="Appointment date"><input type="time" data-f="time" value="${esc(b.time || "")}" aria-label="Time"></div>
+    <input type="text" data-f="note" value="${esc(b.note || "")}" placeholder="Note, e.g. where it is" aria-label="Note" maxlength="120">
+    <div class="row"><button data-save="${id}" class="primary" style="width:auto;flex:1">Save</button>${b.date ? `<button data-clear="${id}" class="danger">Clear</button>` : ""}<button data-cancel>Cancel</button></div>
+    <p class="error" role="alert"></p></div>`;
+}
+function bindApptForm(root, onDone) {
+  root.querySelectorAll("[data-save]").forEach(btn => btn.onclick = () => {
+    const f = btn.closest(".appt-form");
+    const date = f.querySelector('[data-f="date"]').value;
+    const time = f.querySelector('[data-f="time"]').value;
+    const note = f.querySelector('[data-f="note"]').value.trim();
+    if (!validStr(date)) { f.querySelector(".error").textContent = "Pick a date."; return; }
+    state.appts[btn.dataset.save] = { date, time, note }; save();
+    openAppt = null; onDone(); render();
+  });
+  root.querySelectorAll("[data-clear]").forEach(btn => btn.onclick = () => {
+    delete state.appts[btn.dataset.clear]; save(); openAppt = null; onDone(); render();
+  });
+  root.querySelectorAll("[data-cancel]").forEach(btn => btn.onclick = () => { openAppt = null; onDone(); });
+}
+function renderAppts() {
+  const list = $("appt-list");
+  if (!DATA) { list.innerHTML = ""; return; }
+  list.innerHTML = appointments().map(a => {
+    const b = state.appts[a.id] || {};
+    return `<li><div class="appt-head"><div><div><b>${esc(a.title)}</b></div>
+      ${a.booked ? `<div class="booked-when">Booked: ${fmt(a.booked.num)}${a.booked.time ? " " + esc(a.booked.time) : ""}</div>${a.booked.note ? `<div class="mini">${esc(a.booked.note)}</div>` : ""}` : `<div class="when">Due ${fmtRange(a.fromNum, a.toNum)}</div>`}
+      </div><button data-edit="${a.id}">${a.booked ? "Edit" : "Book"}</button></div>
+      ${openAppt === a.id ? apptForm(a.id, b) : ""}</li>`;
+  }).join("");
+  list.querySelectorAll("[data-edit]").forEach(btn => btn.onclick = () => { openAppt = openAppt === btn.dataset.edit ? null : btn.dataset.edit; renderAppts(); });
+  bindApptForm(list, renderAppts);
+}
+
+function renderSettings() {
+  $("set-conception").value = state.conception || "";
+  $("set-conception").max = toStr(todayNum());
+  $("set-scan").value = state.scanDue || "";
+  $("clear-scan").classList.toggle("hidden", !state.scanDue);
+  $("set-first").checked = !!state.firstBaby;
+}
+
+function renderBackupAge() {
+  const el = $("backup-age");
+  if (!state.lastBackup) { el.textContent = "No backup copied yet."; el.classList.add("stale"); return; }
+  const days = todayNum() - Math.floor(state.lastBackup / DAY);
+  el.textContent = `Last backup: ${days === 0 ? "today" : plural(days, "day") + " ago"}`;
+  el.classList.toggle("stale", days > 14);
+}
+
+// ---- Day sheet ----
+let sheetDay = null, booking = false;
+function openSheet(n) {
+  sheetDay = Math.max(startNum(), Math.min(endNum(), n));
+  booking = false;
+  $("backdrop").classList.remove("hidden");
+  $("sheet").classList.remove("hidden");
+  document.body.classList.add("sheet-open");
+  renderSheet();
+  $("sheet-body").scrollTop = 0;
+  $("sheet-close").focus({ preventScroll: true });
+}
+function closeSheet() {
+  $("backdrop").classList.add("hidden");
+  $("sheet").classList.add("hidden");
+  document.body.classList.remove("sheet-open");
+  sheetDay = null;
+}
+const paras = arr => (arr || []).map(p => `<p>${esc(p)}</p>`).join("");
+
+function symptomList(c) {
+  const seen = new Set(), out = [];
+  const add = (label, id) => { if (!seen.has(id)) { seen.add(id); out.push({ id, label }); } };
+  (c ? c.symptoms : []).forEach(l => add(l, slug(l)));
+  (c ? c.earlierSymptoms : []).forEach(l => add(l, slug(l)));
+  state.custom.forEach(l => add(l, "c-" + slug(l)));
+  // Anything ticked on this day that isn't in this week's list still shows.
+  return { out, add };
+}
+
+async function renderSheet() {
+  await dataReady;
+  if (sheetDay === null) return;
+  const n = sheetDay, info = dayInfo(n), c = weekContent(info.week);
+  const due = dueNum(), left = due - n;
+  $("sheet-title").textContent = fmtLong(n);
+  $("sheet-sub").textContent = `Week ${info.week}, day ${info.dow} · ${ordinal(info.tri)} trimester · ` +
+    (left > 0 ? `${plural(left, "day")} to go` : left === 0 ? "due date" : `${plural(-left, "day")} past due`);
+  $("prev-week").disabled = n - 7 < startNum();
+  $("next-week").disabled = n + 7 > endNum();
+
+  let h = "";
+  // Appointments
+  const appts = [...info.booked, ...info.windows];
+  h += `<section>`;
+  if (appts.length) {
+    h += `<h3>Appointments</h3>` + appts.map(a => `<div class="appt-box"><b>${esc(a.title)}</b>
+      <div class="mini">${a.booked ? `Booked for ${fmt(a.booked.num)}${a.booked.time ? " at " + esc(a.booked.time) : ""}${a.booked.note ? " · " + esc(a.booked.note) : ""}` : `Usually ${fmtRange(a.fromNum, a.toNum)}`}</div>
+      <p class="mini" style="color:var(--text)">${esc(a.text)}</p></div>`).join("");
+  }
+  if (!booking) {
+    h += `<button id="book-here" style="width:100%">Book an appointment on this day</button>`;
+  } else {
+    const opts = appointments().map(a => `<option value="${a.id}" ${info.windows[0] && info.windows[0].id === a.id ? "selected" : ""}>${esc(a.title)}</option>`).join("");
+    h += `<h3>Book an appointment on ${fmt(n)}</h3><div class="appt-form">
+      <select id="book-which" aria-label="Which appointment">${opts}</select>
+      <div class="row"><input type="time" id="book-time" aria-label="Time"><input type="text" id="book-note" placeholder="Note, e.g. where it is" maxlength="120" aria-label="Note"></div>
+      <div class="row"><button class="primary" id="book-save" style="width:auto;flex:1">Save</button><button id="book-cancel">Cancel</button></div></div>`;
+  }
+  h += `</section>`;
+
+  if (!c) {
+    h += `<section><p class="sub">Week-by-week guide unavailable offline until the app has loaded once online.</p></section>`;
+  } else {
+    h += `<section><p class="lead">${esc(c.intro)}</p></section>`;
+    if (c.body.length) h += `<section><h3>What's happening in your body</h3>${paras(c.body)}</section>`;
+    if (c.baby.length) h += `<section><h3>What your baby looks like</h3>${paras(c.baby)}</section>`;
+    if (c.notes.length) h += `<section><h3>This week</h3>${c.notes.map(x => (x.title ? `<h4 style="margin:8px 0 4px">${esc(x.title)}</h4>` : "") + paras(x.text)).join("")}</section>`;
+
+    // Symptoms for this day
+    const key = toStr(n);
+    const ticked = new Set(state.symptoms[key] || []);
+    const { out } = symptomList(c);
+    ticked.forEach(id => { if (!out.some(s => s.id === id)) out.push({ id, label: id.replace(/^c-/, "").replace(/-/g, " ").replace(/^./, x => x.toUpperCase()) }); });
+    h += `<section><h3>Symptoms today</h3><p class="mini">Tick any you have on ${fmt(n)}.</p>
+      <ul class="checks">${out.map(s => `<li><label><input type="checkbox" data-sym="${esc(s.id)}" ${ticked.has(s.id) ? "checked" : ""}><span>${esc(s.label)}</span></label></li>`).join("")}</ul>
+      <div class="row" style="margin-top:8px"><input type="text" id="add-sym" placeholder="Add your own" maxlength="60" aria-label="Add your own symptom"><button id="add-sym-go">Add</button></div>
+      <p class="warnline">Bleeding, severe pain, or worried about anything? Call your midwife or NHS 111.</p></section>`;
+
+    if (c.actions.length) {
+      h += `<section><h3>Things to do</h3><ul class="checks">${c.actions.map(a => `<li><label><input type="checkbox" data-done="${a.id}" ${state.done[a.id] ? "checked" : ""}><span class="${state.done[a.id] ? "done" : ""}">${esc(a.title)}</span></label><div class="detail">${paras(a.text)}</div></li>`).join("")}</ul></section>`;
+    }
+    if (c.habits.length) {
+      h += `<section><details><summary>Every week</summary>${c.habits.map(a => `<h4 style="margin:12px 0 4px">${esc(a.title)}</h4>${paras(a.text)}`).join("")}</details></section>`;
+    }
+    if (c.more.length) {
+      h += `<section><details class="more"><summary>More this week</summary>${c.more.map(x => `<h4>${esc(x.title)}</h4>${paras(x.text)}`).join("")}</details></section>`;
+    }
+    h += `<section><p><a href="${esc(c.url)}" target="_blank" rel="noopener">Read the full NHS guide for week ${Math.max(4, Math.min(41, info.week))}</a></p>
+      <p class="src">${c.n < 4 ? "This week's note is written for this app; the NHS guide starts at week 4." : "Rewritten from the NHS week-by-week guide. © Crown copyright for the original."}</p></section>`;
+  }
+  const body = $("sheet-body");
+  body.innerHTML = h;
+
+  const bh = $("book-here");
+  if (bh) bh.onclick = () => { booking = true; renderSheet(); };
+  if ($("book-cancel")) $("book-cancel").onclick = () => { booking = false; renderSheet(); };
+  if ($("book-save")) $("book-save").onclick = () => {
+    state.appts[$("book-which").value] = { date: toStr(n), time: $("book-time").value, note: $("book-note").value.trim() };
+    save(); booking = false; render(); renderSheet();
+  };
+  body.querySelectorAll("[data-sym]").forEach(cb => cb.onchange = () => {
+    const k = toStr(n);
+    const set = new Set(state.symptoms[k] || []);
+    cb.checked ? set.add(cb.dataset.sym) : set.delete(cb.dataset.sym);
+    if (set.size) state.symptoms[k] = [...set]; else delete state.symptoms[k];
+    save();
+  });
+  body.querySelectorAll("[data-done]").forEach(cb => cb.onchange = () => {
+    state.done[cb.dataset.done] = cb.checked; save();
+    cb.nextElementSibling.classList.toggle("done", cb.checked);
+    renderToday();
+  });
+  const addGo = $("add-sym-go");
+  if (addGo) {
+    const add = () => {
+      const v = $("add-sym").value.trim();
+      if (!v || !slug(v)) return;
+      if (!state.custom.some(x => slug(x) === slug(v))) state.custom.push(v);
+      const k = toStr(n);
+      const set = new Set(state.symptoms[k] || []);
+      set.add("c-" + slug(v)); state.symptoms[k] = [...set];
+      save(); renderSheet();
+    };
+    addGo.onclick = add;
+    $("add-sym").onkeydown = e => { if (e.key === "Enter") add(); };
+  }
+}
+
+// ---- Events ----
+$("sheet-close").onclick = closeSheet;
+$("backdrop").onclick = closeSheet;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && sheetDay !== null) closeSheet(); });
+$("prev-week").onclick = () => { sheetDay -= 7; booking = false; renderSheet(); $("sheet-body").scrollTop = 0; };
+$("next-week").onclick = () => { sheetDay += 7; booking = false; renderSheet(); $("sheet-body").scrollTop = 0; };
+$("toggle-past").onclick = () => { state.showPast = !state.showPast; save(); renderCalendar(); };
+
+function checkConception(s) {
+  if (!validStr(s)) return "Pick a date.";
+  const n = toNum(s), t = todayNum();
+  if (n > t) return "The conception date can't be in the future.";
+  if (t - n > MAX_PAST) return "That's more than 42 weeks ago.";
+  return "";
+}
+$("setup-go").onclick = () => {
+  const s = $("setup-date").value, err = checkConception(s);
+  $("setup-error").textContent = err;
+  if (err) return;
+  state.conception = s; save(); render();
+};
+$("set-conception").onchange = () => {
+  const s = $("set-conception").value, err = checkConception(s);
+  $("settings-error").textContent = err;
+  if (err) { renderSettings(); return; }
+  state.conception = s; save(); render();
+};
+$("set-scan").onchange = () => {
+  const s = $("set-scan").value;
+  if (!s) { state.scanDue = null; save(); render(); return; }
+  if (!validStr(s)) { $("settings-error").textContent = "Pick a date."; return; }
+  const diff = toNum(s) - (toNum(state.conception) - CONCEPTION_GA + TERM);
+  if (Math.abs(diff) > 42) { $("settings-error").textContent = "That's more than 6 weeks from the calculated due date. Check the date."; renderSettings(); return; }
+  $("settings-error").textContent = "";
+  state.scanDue = s; save(); render();
+};
+$("clear-scan").onclick = () => { state.scanDue = null; save(); render(); };
+$("set-first").onchange = () => { state.firstBaby = $("set-first").checked; save(); render(); };
+$("reset").onclick = () => {
+  if (!confirm("Delete everything in Bloom, including symptoms and appointments? Copy a backup first if you might want it.")) return;
+  state = blank(); save(); render();
+};
+
+// ---- Backup ----
+function backupText() {
+  const { showPast, lastBackup, ...data } = state;
+  return JSON.stringify({ app: "bloom", v: 1, ...data });
+}
+$("copy-backup").onclick = async () => {
+  const text = backupText();
+  try {
+    await navigator.clipboard.writeText(text);
+    $("backup-msg").textContent = "Backup copied. Paste it somewhere safe.";
+    $("manual-copy").classList.add("hidden"); $("manual-copy-label").classList.add("hidden");
+  } catch {
+    $("manual-copy").value = text;
+    $("manual-copy").classList.remove("hidden"); $("manual-copy-label").classList.remove("hidden");
+    $("manual-copy").select();
+    $("backup-msg").textContent = "";
+  }
+  state.lastBackup = Date.now(); save(); renderBackupAge();
+};
+$("show-restore").onclick = () => $("restore-box").classList.toggle("hidden");
+$("do-restore").onclick = () => {
+  const err = $("restore-error");
+  let d;
+  try { d = JSON.parse($("restore-text").value.trim()); } catch { err.textContent = "That doesn't look like a Bloom backup."; return; }
+  if (!d || typeof d !== "object" || !validStr(d.conception || "")) { err.textContent = "That doesn't look like a Bloom backup."; return; }
+  if (d.scanDue && !validStr(d.scanDue)) { err.textContent = "The backup's scan due date isn't valid."; return; }
+  if (!confirm("Replace everything in Bloom with this backup?")) return;
+  const b = blank();
+  state = {
+    ...b,
+    conception: d.conception,
+    scanDue: d.scanDue || null,
+    firstBaby: d.firstBaby !== false,
+    appts: d.appts && typeof d.appts === "object" ? d.appts : {},
+    symptoms: d.symptoms && typeof d.symptoms === "object" ? d.symptoms : {},
+    custom: Array.isArray(d.custom) ? d.custom.filter(x => typeof x === "string") : [],
+    done: d.done && typeof d.done === "object" ? d.done : {},
+    lastBackup: Date.now(),
+  };
+  save(); err.textContent = "";
+  $("restore-text").value = ""; $("restore-box").classList.add("hidden");
+  $("backup-msg").textContent = "Backup restored.";
+  render();
+};
+
+render();
+dataReady.then(render);
+
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
