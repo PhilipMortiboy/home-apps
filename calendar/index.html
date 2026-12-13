@@ -144,7 +144,7 @@ textarea { width: 100%; min-height: 90px; font-size: 13px; margin-top: 8px; }
       <span><i class="sw" style="background:var(--ovulation)"></i>Ovulation</span>
       <span><i class="sw" style="box-shadow: inset 0 0 0 3px var(--mark)"></i><span id="legend-fertile">Fertile</span></span>
       <span id="legend-possible" class="hidden"><i class="sw possible"></i>Possibly fertile</span>
-      <span><i class="sw" style="background:var(--mark);width:8px;height:8px;border-radius:50%"></i>Peak fertility</span>
+      <span id="legend-peak"><i class="sw" style="background:var(--mark);width:8px;height:8px;border-radius:50%"></i>Peak fertility</span>
     </div>
     <div class="toggles">
       <span>Also show</span>
@@ -375,7 +375,7 @@ function renderToday() {
   let fertileText;
   if (cd <= ov) {
     const a = cycle.start + ov - 6, b = cycle.start + ov - 1;
-    fertileText = info.fertile ? (info.peak ? "Now, peak days" : "Now") : fmtRange(a, b);
+    fertileText = info.fertile ? (info.peak && !possibleFertileDays() ? "Now, peak days" : "Now") : fmtRange(a, b);
   } else {
     const L = cycleLength(), o2 = L - 14;
     fertileText = fmtRange(nextPeriod + o2 - 6, nextPeriod + o2 - 1);
@@ -426,6 +426,8 @@ function renderLog() {
 }
 
 function renderCalendar() {
+  // When cycles vary, the possible fertile days replace the peak dots.
+  const showPossible = !!possibleFertileDays();
   const ready = canShowCycle();
   $("calendar-card").classList.toggle("hidden", !ready);
   const wait = $("calendar-wait");
@@ -438,6 +440,7 @@ function renderCalendar() {
   cal.innerHTML = "";
   $("legend-maybe").classList.toggle("hidden", FERTILE_RANGE || !cycleSpread());
   $("legend-possible").classList.toggle("hidden", !possibleFertileDays());
+  $("legend-peak").classList.toggle("hidden", !!possibleFertileDays());
   $("legend-fertile").textContent = possibleFertileDays() ? "Most likely fertile" : "Fertile";
   document.querySelectorAll("[data-show]").forEach(b => {
     b.setAttribute("aria-pressed", String(state[b.dataset.show]));
@@ -481,9 +484,10 @@ function renderCalendar() {
         if (info.phase !== "period" && mayStart(n)) { cls.push("maybe"); label += ", period may start"; }
         if (info.fertile) cls.push("fertile");
         else if (isPossibleFertile(n, info)) { cls.push("possible"); label += ", possibly fertile"; }
-        if (info.peak) cls.push("peak");
+        const peak = info.peak && !showPossible;
+        if (peak) cls.push("peak");
         if (pms) cls.push("pms");
-        label += `${info.peak ? ", peak fertility" : info.fertile ? ", fertile" : ""}${pms ? ", PMS likely" : ""}`;
+        label += `${peak ? ", peak fertility" : info.fertile ? ", fertile" : ""}${pms ? ", PMS likely" : ""}`;
       }
       if (n === t) { cls.push("today"); label += ", today"; }
       if (logged.has(n)) { cls.push("logged"); label += ", logged period start"; }
