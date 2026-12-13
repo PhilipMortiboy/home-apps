@@ -91,6 +91,7 @@ input[type=number] { width: 80px; }
 .day.follicular { background: var(--follicular); color: var(--follicular-text); }
 .day.ovulation { background: var(--ovulation); color: var(--ovulation-text); }
 .day.luteal { background: var(--luteal); color: var(--luteal-text); }
+.day.maybe, .sw.maybe { background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--period) 45%, transparent) 0 3px, transparent 3px 7px); }
 .day.fertile { box-shadow: inset 0 0 0 3.5px var(--mark); }
 .day.peak::after { content: ""; position: absolute; bottom: 5px; left: 50%; margin-left: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--mark); }
 .day.pms::before { content: ""; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--pms); }
@@ -138,6 +139,7 @@ textarea { width: 100%; min-height: 90px; font-size: 13px; margin-top: 8px; }
     <h2>Calendar</h2>
     <div class="legend">
       <span><i class="sw" style="background:var(--period)"></i>Period</span>
+      <span id="legend-maybe"><i class="sw maybe" style="border:1px solid var(--line)"></i>Period may start</span>
       <span><i class="sw" style="background:var(--ovulation)"></i>Ovulation</span>
       <span><i class="sw" style="box-shadow: inset 0 0 0 3px var(--mark)"></i>Fertile</span>
       <span><i class="sw" style="background:var(--mark);width:8px;height:8px;border-radius:50%"></i>Peak fertility</span>
@@ -199,6 +201,11 @@ textarea { width: 100%; min-height: 90px; font-size: 13px; margin-top: 8px; }
 const STORE_KEY = "melilou-maker-v1";
 const DEFAULT_CYCLE = 28;
 const MIN_GAP = 15, MAX_GAP = 45;
+// Predictions use only the most recent cycles (the WHO calendar method uses 6).
+const RECENT_CYCLES = 6;
+// Cycles within this many days of each other count as steady: the next period
+// shows as one date. More spread than this shows a range of possible start days.
+const STEADY_SPREAD = 2;
 const MONTHS_STEP = 3, MONTHS_AHEAD_MAX = 24, MONTHS_BACK_MAX = 12;
 let monthsAhead = MONTHS_STEP;
 const PHASE_NAMES = { period: "Period", follicular: "Follicular", ovulation: "Ovulation", luteal: "Luteal" };
@@ -240,14 +247,43 @@ function sanitise(obj) {
 let state = load();
 
 // ---------- cycle model ----------
-function averageCycle(starts) {
+function recentGaps(starts) {
   const n = starts.map(toNum);
   const gaps = [];
   for (let i = 1; i < n.length; i++) {
     const g = n[i] - n[i - 1];
     if (g >= MIN_GAP && g <= MAX_GAP) gaps.push(g); // longer gaps are most likely a missed log
   }
+  return gaps.slice(-RECENT_CYCLES);
+}
+function averageCycle(starts) {
+  const gaps = recentGaps(starts);
   return gaps.length ? Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length) : null;
+}
+// Shortest and longest of the recent cycles, when they differ by more than
+// STEADY_SPREAD. Null means predict a single date. A cycle length set in
+// Settings is taken as exact.
+function cycleSpread() {
+  if (state.cycleOverride) return null;
+  const gaps = recentGaps(state.starts);
+  if (gaps.length < 2) return null;
+  const lo = Math.min(...gaps), hi = Math.max(...gaps);
+  return hi - lo > STEADY_SPREAD ? { lo, hi } : null;
+}
+// Is this day one the next period could start on, around a projected start?
+// Each projected start P gets the window P - (average - shortest) to
+// P + (longest - average), the same width every cycle.
+function mayStart(day) {
+  const sp = cycleSpread();
+  if (!sp || !state.starts.length) return false;
+  const last = toNum(state.starts[state.starts.length - 1]), L = cycleLength();
+  if (day <= last) return false;
+  const k0 = Math.round((day - last) / L);
+  for (let k = Math.max(1, k0 - 1); k <= k0 + 1; k++) {
+    const P = last + k * L;
+    if (day >= P - (L - sp.lo) && day <= P + (sp.hi - L)) return true;
+  }
+  return false;
 }
 // The calendar needs a known cycle length: two starts a normal cycle apart,
 // or one start plus a cycle length set in Settings.
@@ -306,6 +342,15 @@ function renderToday() {
   const { cycle, cd, ov, phase } = info;
   const nextPeriod = cycle.start + cycle.len;
   const daysTo = nextPeriod - t;
+  const sp = cycleSpread(), L0 = cycleLength();
+  let nextValue = fmt(nextPeriod, { weekday: "short", day: "numeric", month: "short" });
+  let nextLabel = `in ${daysTo} day${daysTo === 1 ? "" : "s"}`;
+  if (sp) {
+    const a = nextPeriod - (L0 - sp.lo), b = nextPeriod + (sp.hi - L0);
+    const inA = a - t, inB = b - t;
+    nextValue = fmtRange(Math.max(a, t), b);
+    nextLabel = inA <= 0 ? `any day, within ${inB} days` : `in ${inA}–${inB} days`;
+  }
   let fertileText;
   if (cd <= ov) {
     const a = cycle.start + ov - 6, b = cycle.start + ov - 1;
@@ -319,7 +364,7 @@ function renderToday() {
     <p class="big">Day ${cd} of ${cycle.len}</p>
     <span class="phase-pill" style="background:var(--${phase});color:var(--${phase}-text)">${PHASE_NAMES[phase]} phase${info.pms && state.showPms ? " · PMS likely" : ""}</span>
     <div class="facts">
-      <div class="fact"><div class="label">Next period</div><div class="value">${fmt(nextPeriod, { weekday: "short", day: "numeric", month: "short" })}</div><div class="label">in ${daysTo} day${daysTo === 1 ? "" : "s"}</div></div>
+      <div class="fact"><div class="label">Next period</div><div class="value">${nextValue}</div><div class="label">${nextLabel}</div></div>
       <div class="fact"><div class="label">Fertile window</div><div class="value">${fertileText}</div><div class="label">ovulation ${fmt(ovDay)}</div></div>
     </div>`;
 }
@@ -355,6 +400,7 @@ function renderCalendar() {
   if (!ready) return;
   const cal = $("calendar");
   cal.innerHTML = "";
+  $("legend-maybe").classList.toggle("hidden", !cycleSpread());
   document.querySelectorAll("[data-show]").forEach(b => {
     b.setAttribute("aria-pressed", String(state[b.dataset.show]));
     b.hidden = b.dataset.show === "showPms" && state.pmsDays === 0;
@@ -394,6 +440,7 @@ function renderCalendar() {
           || (info.phase === "luteal" && state.showLuteal);
         const pms = info.pms && state.showPms;
         if (shown) { cls.push(info.phase); label += `, ${PHASE_NAMES[info.phase]}`; }
+        if (info.phase !== "period" && mayStart(n)) { cls.push("maybe"); label += ", period may start"; }
         if (info.fertile) cls.push("fertile");
         if (info.peak) cls.push("peak");
         if (pms) cls.push("pms");
@@ -411,7 +458,10 @@ let showPast = false;
 
 function renderSettings() {
   const avg = averageCycle(state.starts);
-  $("cycle-hint").textContent = avg ? `Leave blank to use your average (${avg} days)` : `Leave blank to use ${DEFAULT_CYCLE} days until you've logged two periods`;
+  const n = recentGaps(state.starts).length, sp = cycleSpread();
+  $("cycle-hint").textContent = avg
+    ? `Leave blank to use your average of the last ${n} cycle${n === 1 ? "" : "s"} (${avg} days${sp ? `, ranging ${sp.lo}–${sp.hi}` : ""})`
+    : `Leave blank to use ${DEFAULT_CYCLE} days until you've logged two periods`;
   $("cycle-len").value = state.cycleOverride ?? "";
   $("period-len").value = state.periodLen;
   $("pms-days").value = state.pmsDays;
