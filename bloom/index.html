@@ -525,13 +525,34 @@ function closeSheet() {
 const paras = arr => (arr || []).map(p => `<p>${esc(p)}</p>`).join("");
 
 // state.symptoms[day] = ids ticked that day; state.symptomsOff[day] = ids unticked that day.
-// A tick carries forward to later days until it's unticked.
+// A tick carries forward to later days until it's unticked, or until a day whose
+// week doesn't list that symptom: there the carry stops for good.
+const listedCache = new Map();
+function listedSymptoms(n) {
+  const w = dayInfo(n).week;
+  if (!listedCache.has(w)) {
+    const c = weekContent(w);
+    if (!c) return new Set();
+    listedCache.set(w, new Set([...c.symptoms, ...c.earlierSymptoms].map(slug)));
+  }
+  return listedCache.get(w);
+}
 function carriedSymptoms(n) {
-  const k = toStr(n), on = new Set();
-  const days = [...new Set([...Object.keys(state.symptoms), ...Object.keys(state.symptomsOff)])].filter(d => d < k).sort();
-  for (const d of days) {
-    (state.symptoms[d] || []).forEach(id => on.add(id));
-    (state.symptomsOff[d] || []).forEach(id => on.delete(id));
+  const days = [...new Set([...Object.keys(state.symptoms), ...Object.keys(state.symptomsOff)])].sort().map(toNum).filter(d => d < n);
+  const on = new Set();
+  if (!days.length) return on;
+  const ticks = new Set(days);
+  for (let d = days[0]; d <= n; d++) {
+    if (on.size) {
+      const listed = listedSymptoms(d);
+      on.forEach(id => { if (!id.startsWith("c-") && !listed.has(id)) on.delete(id); });
+    }
+    if (d === n) break;
+    if (ticks.has(d)) {
+      const k = toStr(d);
+      (state.symptoms[k] || []).forEach(id => on.add(id));
+      (state.symptomsOff[k] || []).forEach(id => on.delete(id));
+    }
   }
   return on;
 }
@@ -616,7 +637,7 @@ async function renderSheet() {
     const today = new Set(state.symptoms[key] || []), off = new Set(state.symptomsOff[key] || []);
     const carried = new Set([...carriedSymptoms(n)].filter(id => !off.has(id) && !today.has(id)));
     const ticked = new Set([...today, ...carried]);
-    const { out } = symptomList(c, [...ticked, ...off]);
+    const { out } = symptomList(c, [...today]);
     h += `<section><h3>Symptoms today</h3><p class="mini">Tick any you have on ${fmt(n)}. Ticks carry on to later days in a lighter shade; untick when it's gone.</p>
       <ul class="checks">${out.map(s => `<li><label><input type="checkbox" data-sym="${esc(s.id)}" ${ticked.has(s.id) ? "checked" : ""}${carried.has(s.id) ? ' class="carried"' : ""}><span>${esc(s.label)}</span></label></li>`).join("")}</ul>
       <div class="row" style="margin-top:8px"><input type="text" id="add-sym" placeholder="Add your own" maxlength="60" aria-label="Add your own symptom"><button id="add-sym-go">Add</button></div>
