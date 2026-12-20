@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gym</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gym">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#F3F5F9">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root {
+  --bg: #F3F5F9;
+  --card: #FFFFFF;
+  --text: #1B2433;
+  --muted: #556070;
+  --line: #D8DEE8;
+  --accent: #4A6A9B;
+  --accent-soft: #E3EAF4;
+  --on-accent: #FFFFFF;
+  --danger: #A32D2D;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  padding: env(safe-area-inset-top) 0 0;
+}
+main { max-width: 520px; margin: 0 auto; padding: 16px 16px calc(88px + env(safe-area-inset-bottom)); }
+header { display: flex; align-items: center; gap: 12px; margin: 8px 0 16px; }
+header img { width: 48px; height: 48px; border-radius: 12px; }
+header .icon-btn { margin-left: auto; margin-right: -8px; }
+h1 { font-size: 22px; margin: 0; line-height: 1.2; font-weight: 600; }
+.tagline { margin: 0; font-size: 13px; color: var(--muted); }
+h2 { font-size: 17px; margin: 0 0 12px; font-weight: 600; }
+h3 { font-size: 13px; margin: 20px 0 8px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.view-title { font-size: 24px; margin: 4px 0 16px; line-height: 1.25; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+.big { font-size: 22px; font-weight: 600; line-height: 1.25; margin: 0; }
+.sub { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+.icon-btn { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: none; background: none; border-radius: 50%; color: var(--muted); }
+.back { border: none; background: none; padding: 8px 0; min-height: 44px; color: var(--muted); font-weight: 600; }
+button, .btn {
+  font: inherit; font-size: 15px; border-radius: 10px; padding: 10px 14px; min-height: 44px;
+  border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer;
+}
+button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; width: 100%; }
+button.wide { width: 100%; }
+button.link { border: none; background: none; color: var(--muted); padding: 4px 8px; min-height: 44px; }
+button.danger { color: var(--danger); }
+input, textarea, select {
+  font: inherit; font-size: 16px; color: var(--text); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-height: 44px; width: 100%;
+}
+textarea { min-height: 64px; resize: vertical; }
+label.field { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row > * { flex: 1; }
+.error { color: var(--danger); font-size: 14px; margin: 6px 0 0; }
+.hidden { display: none !important; }
+
+/* lists of tappable rows */
+.list { list-style: none; margin: 0; padding: 0; }
+.list li + li { border-top: 1px solid var(--line); }
+.list button.item {
+  display: block; width: 100%; text-align: left; border: none; background: none; border-radius: 0;
+  padding: 10px 0; min-height: 52px;
+}
+.item .t { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+.item .d { display: block; color: var(--muted); font-size: 14px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.item .when { font-weight: 400; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); vertical-align: 2px; margin-left: 6px; }
+details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--muted); font-weight: 600; }
+
+/* session editor */
+.session-head .row { flex-wrap: nowrap; }
+.session-head input[type=date] { flex: 1; min-width: 0; }
+.toggle { flex: none !important; border-radius: 999px; min-width: 88px; color: var(--muted); }
+.toggle[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.item-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.item-head h2 { margin: 10px 0 0; }
+.item-head .link { margin: 0 -8px 0 0; }
+.exnote { font-size: 13px; color: var(--muted); margin: 0; }
+.last { font-size: 14px; color: var(--muted); margin: 6px 0 10px; }
+.last b { color: var(--text); font-weight: 600; }
+.same { min-height: 36px; padding: 4px 12px; font-size: 14px; margin-top: 6px; border-color: var(--accent); color: var(--accent); }
+.sets { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px 44px 12px 48px 32px; gap: 6px; align-items: center; }
+.sets .lbl { font-size: 12px; color: var(--muted); text-align: center; }
+.sets input { padding: 8px 4px; text-align: center; min-width: 0; }
+.sets .step { padding: 0; min-height: 44px; font-size: 20px; line-height: 1; color: var(--accent); }
+.sets .x { text-align: center; color: var(--muted); }
+.sets .del { border: none; background: none; padding: 0; color: var(--muted); font-size: 16px; min-height: 44px; }
+.item-actions { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+.item-actions .link { margin-left: auto; }
+.history-line { font-variant-numeric: tabular-nums; }
+.status { font-size: 14px; color: var(--muted); margin: 8px 0 0; min-height: 0; }
+
+/* bottom tabs */
+nav.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+  display: flex; justify-content: center; background: rgba(255,255,255,.96);
+  border-top: 1px solid var(--line); padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
+}
+nav.tabs button {
+  flex: 1; max-width: 170px; border: none; background: none; border-radius: 10px; min-height: 52px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; color: var(--muted); padding: 6px 0;
+}
+nav.tabs button[aria-current="page"] { color: var(--accent); font-weight: 600; }
+nav.tabs svg { width: 24px; height: 24px; }
+.empty { color: var(--muted); text-align: center; padding: 12px 0; margin: 0; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav class="tabs" aria-label="Sections">
+  <button data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>Today</button>
+  <button data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>History</button>
+  <button data-tab="exercises"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Exercises</button>
+</nav>
+<input type="file" id="restore-file" accept=".json,application/json" class="hidden">
+<script>
+"use strict";
+// Never rename these keys: an installed app would start empty.
+const KEY = "gym-tracker.v1";
+const UI_KEY = "gym-tracker.ui";
+const OLDER_DAYS = 90;
+const PAGE = 30;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+// ---------- data ----------
+const empty = () => ({ app: "gym", version: 1, exercises: [], sessions: [] });
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+function validate(d) {
+  if (!d || d.app !== "gym" || !Array.isArray(d.exercises) || !Array.isArray(d.sessions)) return "This isn't a Gym backup.";
+  const ids = new Set();
+  for (const e of d.exercises) {
+    if (!e || typeof e.id !== "string" || typeof e.name !== "string") return "An exercise in the backup is damaged.";
+    ids.add(e.id);
+  }
+  for (const s of d.sessions) {
+    if (!s || typeof s.id !== "string" || !ISO.test(s.date) || !Array.isArray(s.items)) return "A workout in the backup is damaged.";
+    for (const i of s.items) {
+      if (!i || !ids.has(i.ex) || !Array.isArray(i.sets)) return "A workout in the backup refers to a missing exercise.";
+    }
+  }
+  return "";
+}
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d && !validate(d)) return d;
+  } catch {}
+  return empty();
+}
+let db = load();
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); }
+  catch { alert("Couldn't save on this phone. Copy a backup from Settings."); }
+}
+let ui = (() => { try { return JSON.parse(localStorage.getItem(UI_KEY)) || {}; } catch { return {}; } })();
+ui = { tab: ui.tab || "today", view: ui.view || null, id: ui.id || null, from: ui.from || null };
+function saveUi() { try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch {} }
+
+const exById = id => db.exercises.find(e => e.id === id);
+const sessionById = id => db.sessions.find(s => s.id === id);
+const sortedSessions = () => [...db.sessions].sort((a, b) => b.date.localeCompare(a.date) || (b.created || 0) - (a.created || 0));
+
+// ---------- dates ----------
+function todayIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+const dayNum = iso => { const [y, m, d] = iso.split("-").map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
+function fmtDate(iso, opts = {}) {
+  const [y, m, d] = iso.split("-").map(Number);
+  const showYear = y !== new Date().getFullYear();
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-GB", {
+    timeZone: "UTC", day: "numeric", month: "short",
+    weekday: opts.noDay ? undefined : "short", year: showYear ? "numeric" : undefined,
+  });
+}
+const monthLabel = iso => { const [y, m] = iso.split("-").map(Number); return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-GB", { timeZone: "UTC", month: "long", year: "numeric" }); };
+
+// ---------- sets ----------
+const fmtW = w => (w == null || w === "" ? "" : `${+(+w).toFixed(2)}kg`);
+function notation(sets) {
+  const out = [];
+  let lastW;
+  for (const g of sets) {
+    if (!(g.n > 0)) continue;
+    if (g.w !== lastW && g.w != null) out.push(fmtW(g.w));
+    lastW = g.w;
+    out.push(`${g.n}/${g.r ?? "?"}`);
+  }
+  return out.join(" ");
+}
+const sameSets = (a, b) => JSON.stringify(a.map(g => [g.w, g.n, g.r])) === JSON.stringify(b.map(g => [g.w, g.n, g.r]));
+const copySets = sets => sets.map(g => ({ w: g.w, n: g.n, r: g.r }));
+
+// The most recent time this exercise was done, other than in `skipId`, on or before `date`.
+function lastTime(exId, date, skipId) {
+  for (const s of sortedSessions()) {
+    if (s.id === skipId || s.date > date) continue;
+    const it = s.items.find(i => i.ex === exId && i.sets.some(g => g.n > 0));
+    if (it) return { date: s.date, sets: it.sets };
+  }
+  return null;
+}
+function lastUsed() {
+  const m = new Map();
+  for (const s of db.sessions) for (const i of s.items) if (!m.has(i.ex) || m.get(i.ex) < s.date) m.set(i.ex, s.date);
+  return m;
+}
+function knownWeights(exId) {
+  const ws = new Set();
+  for (const s of db.sessions) for (const i of s.items) if (i.ex === exId) for (const g of i.sets) if (g.w != null) ws.add(+g.w);
+  return [...ws].sort((a, b) => a - b);
+}
+// Steppers snap to weights used before on this exercise; past the ends they keep the usual gap.
+function stepWeight(exId, w, dir) {
+  const ks = knownWeights(exId);
+  if (w == null || isNaN(w)) return ks.length ? ks[ks.length - 1] : 10;
+  if (dir > 0) { const n = ks.find(k => k > w + 1e-9); if (n != null) return n; }
+  else { const p = [...ks].reverse().find(k => k < w - 1e-9); if (p != null) return p; }
+  const gaps = ks.slice(1).map((k, i) => k - ks[i]).sort((a, b) => a - b);
+  const gap = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 2;
+  return Math.max(0, Math.round((w + dir * gap) * 2) / 2);
+}
+
+// ---------- navigation ----------
+function go(view, id, from) {
+  leaveSession();
+  ui.view = view; ui.id = id ?? null; ui.from = from ?? null;
+  saveUi(); render(); window.scrollTo(0, 0);
+}
+function goTab(tab) {
+  leaveSession();
+  ui = { tab, view: null, id: null, from: null };
+  saveUi(); render(); window.scrollTo(0, 0);
+}
+// Tidy a workout when leaving it: drop empty set rows, and the workout itself if nothing was logged.
+function leaveSession() {
+  if (ui.view !== "session" && ui.view !== "picker") return;
+  const s = sessionById(ui.id);
+  if (!s) return;
+  for (const i of s.items) i.sets = i.sets.filter(g => g.n > 0);
+  s.items = s.items.filter(i => i.sets.length || i.note);
+  if (!s.items.length) db.sessions = db.sessions.filter(x => x !== s);
+  save();
+}
+function back() {
+  if (ui.view === "picker") { ui.view = "session"; saveUi(); render(); window.scrollTo(0, document.body.scrollHeight); return; }
+  goTab(ui.tab);
+}
+
+// ---------- views ----------
+const gear = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
+const header = sub => `<header><img src="icon.svg" alt=""><div><h1>Gym</h1><p class="tagline">${esc(sub)}</p></div>
+  <button class="icon-btn" data-act="settings" aria-label="Settings">${gear}</button></header>`;
+const exNames = s => s.items.map(i => exById(i.ex)?.name).filter(Boolean).join(", ");
+const sessionRow = s => `<li><button class="item" data-act="open-session" data-id="${s.id}">
+  <span class="t"><span>${esc(fmtDate(s.date))}${s.home ? '<span class="badge">Home</span>' : ""}</span><span class="when">${s.items.length} exercise${s.items.length === 1 ? "" : "s"}</span></span>
+  <span class="d">${esc(exNames(s)) || "Nothing logged yet"}</span></button></li>`;
+
+function viewToday() {
+  const today = todayIso();
+  const current = sortedSessions().find(s => s.date === today);
+  let html = header("Workout log");
+  if (current) {
+    html += `<section class="card"><p class="sub" style="margin:0">${esc(fmtDate(today))}${current.home ? '<span class="badge">Home</span>' : ""}</p>
+      <p class="big">Today's workout</p>
+      <p class="sub">${current.items.length ? esc(exNames(current)) : "No exercises added yet"}</p>
+      <button class="primary" style="margin-top:14px" data-act="open-session" data-id="${current.id}">Carry on</button></section>`;
+  } else {
+    html += `<section class="card"><p class="sub" style="margin:0">${esc(fmtDate(today))}</p>
+      <p class="big">No workout yet today</p>
+      <button class="primary" style="margin-top:14px" data-act="start">Start a workout</button></section>`;
+    const recent = sortedSessions().filter(s => s.date < today && s.items.length).slice(0, 5);
+    if (recent.length) {
+      html += `<section class="card"><h2>Repeat a recent workout</h2>
+        <p class="sub" style="margin:-8px 0 4px">Starts today with the same exercises, filled in from last time.</p>
+        <ul class="list">${recent.map(s => `<li><button class="item" data-act="repeat" data-id="${s.id}">
+          <span class="t"><span>${esc(fmtDate(s.date))}${s.home ? '<span class="badge">Home</span>' : ""}</span></span>
+          <span class="d">${esc(exNames(s))}</span></button></li>`).join("")}</ul></section>`;
+    }
+  }
+  return html;
+}
+
+let historyShown = PAGE;
+function viewHistory() {
+  const all = sortedSessions().filter(s => s.items.length);
+  let html = header(`${all.length} workout${all.length === 1 ? "" : "s"} logged`);
+  if (!all.length) return html + `<section class="card"><p class="empty">Your workouts will appear here.</p></section>`;
+  let month = "", open = false;
+  html += `<section class="card" style="padding-top:4px">`;
+  for (const s of all.slice(0, historyShown)) {
+    const m = monthLabel(s.date);
+    if (m !== month) { html += `${open ? "</ul>" : ""}<h3>${esc(m)}</h3><ul class="list">`; month = m; open = true; }
+    html += sessionRow(s);
+  }
+  html += `</ul></section>`;
+  if (all.length > historyShown) html += `<button class="wide" data-act="more-history">Show older workouts</button>`;
+  return html;
+}
+
+let exQuery = "";
+function exerciseLists(query, renderRow, skip = new Set()) {
+  const used = lastUsed();
+  const today = dayNum(todayIso());
+  const q = query.trim().toLowerCase();
+  const list = db.exercises.filter(e => !skip.has(e.id) && (!q || e.name.toLowerCase().includes(q)))
+    .sort((a, b) => (used.get(b.id) || "9999").localeCompare(used.get(a.id) || "9999") || a.name.localeCompare(b.name));
+  const isOld = e => used.has(e.id) && today - dayNum(used.get(e.id)) > OLDER_DAYS;
+  const recent = list.filter(e => !isOld(e)), older = list.filter(isOld);
+  let html = recent.length ? `<ul class="list">${recent.map(e => renderRow(e, used.get(e.id))).join("")}</ul>` : "";
+  if (older.length) {
+    html += `<details ${q ? "open" : ""}><summary>Older (not done in ${OLDER_DAYS} days) · ${older.length}</summary>
+      <ul class="list">${older.map(e => renderRow(e, used.get(e.id))).join("")}</ul></details>`;
+  }
+  return { html, exact: list.some(e => e.name.toLowerCase() === q), count: list.length };
+}
+
+function viewExercises() {
+  let html = header(`${db.exercises.length} exercises`);
+  html += `<input id="ex-search" type="search" placeholder="Search exercises" aria-label="Search exercises" value="${esc(exQuery)}" style="margin-bottom:12px">`;
+  html += `<section class="card" style="padding-top:4px" id="ex-list">${exerciseListHtml()}</section>`;
+  return html;
+}
+function exerciseListHtml() {
+  const { html, count } = exerciseLists(exQuery, (e, date) => {
+    const last = date ? lastTime(e.id, "9999-12-31") : null;
+    return `<li><button class="item" data-act="open-exercise" data-id="${e.id}">
+      <span class="t"><span>${esc(e.name)}</span><span class="when">${date ? esc(fmtDate(date, { noDay: true })) : "New"}</span></span>
+      <span class="d history-line">${last ? esc(notation(last.sets)) : ""}</span></button></li>`;
+  });
+  return count ? html : `<p class="empty">${db.exercises.length ? "No exercises match." : "Exercises you add to a workout appear here."}</p>`;
+}
+
+let exShown = PAGE;
+function viewExercise() {
+  const e = exById(ui.id);
+  if (!e) { goTab(ui.tab); return ""; }
+  const entries = [];
+  for (const s of sortedSessions()) for (const i of s.items) if (i.ex === e.id && i.sets.length) entries.push({ s, i });
+  const others = db.exercises.filter(x => x.id !== e.id).sort((a, b) => a.name.localeCompare(b.name));
+  let html = `<button class="back" data-act="back">‹ ${tabNames[ui.tab]}</button>
+    <h1 class="view-title">${esc(e.name)}</h1>
+    ${e.note ? `<p class="sub" style="margin:-10px 0 16px">${esc(e.note)}</p>` : ""}
+    <section class="card"><h2>History</h2>`;
+  if (!entries.length) html += `<p class="empty">Not done yet.</p>`;
+  else {
+    html += `<ul class="list">${entries.slice(0, exShown).map(({ s, i }) => `<li><button class="item" data-act="open-session" data-id="${s.id}">
+      <span class="t"><span class="history-line">${esc(notation(i.sets))}</span><span class="when">${esc(fmtDate(s.date))}</span></span>
+      ${s.home || i.note ? `<span class="d">${s.home ? "Home" : ""}${s.home && i.note ? " · " : ""}${esc(i.note)}</span>` : ""}</button></li>`).join("")}</ul>`;
+    if (entries.length > exShown) html += `<button class="wide" data-act="more-exercise" style="margin-top:8px">Show older</button>`;
+  }
+  html += `</section>
+    <section class="card"><h2>Details</h2>
+      <label class="field" for="ex-name">Name</label><input id="ex-name" value="${esc(e.name)}" autocomplete="off">
+      <label class="field" for="ex-note">Note, such as a seat setting or bar weight</label><input id="ex-note" value="${esc(e.note)}" autocomplete="off">
+      <p class="error" id="ex-error" role="alert"></p>
+    </section>
+    <section class="card"><h2>Merge</h2>
+      <p class="sub" style="margin-top:-8px">Move all of this exercise's history into another one, then remove this one.</p>
+      <div class="row" style="margin-top:10px"><select id="merge-into" aria-label="Merge into"><option value="">Choose an exercise</option>
+        ${others.map(o => `<option value="${o.id}">${esc(o.name)}</option>`).join("")}</select></div>
+      <button class="wide" data-act="merge" style="margin-top:8px">Merge</button>
+    </section>
+    ${entries.length ? "" : `<button class="wide danger" data-act="delete-exercise">Delete exercise</button>`}`;
+  return html;
+}
+
+function viewSession() {
+  const s = sessionById(ui.id);
+  if (!s) { ui.view = null; saveUi(); return views[ui.tab](); }
+  let html = `<button class="back" data-act="back">‹ ${tabNames[ui.tab]}</button>
+    <section class="card session-head"><div class="row">
+      <input type="date" id="s-date" value="${s.date}" max="${todayIso()}" aria-label="Workout date">
+      <button class="toggle" data-act="home" aria-pressed="${!!s.home}">Home</button></div></section>`;
+  s.items.forEach((it, k) => {
+    const e = exById(it.ex);
+    const last = lastTime(it.ex, s.date, s.id);
+    html += `<section class="card" data-item="${k}">
+      <div class="item-head"><div><h2 style="margin:0">${esc(e?.name)}</h2>${e?.note ? `<p class="exnote">${esc(e.note)}</p>` : ""}</div>
+        <button class="link" data-act="item-del" aria-label="Remove ${esc(e?.name)}">Remove</button></div>
+      <p class="last">${last ? `Last time, ${esc(fmtDate(last.date, { noDay: true }))}: <b class="history-line">${esc(notation(last.sets))}</b>` : "First time"}
+        ${last && !sameSets(it.sets, last.sets) ? `<br><button class="same" data-act="same">Same as last time</button>` : ""}</p>
+      <div class="sets">
+        <span></span><span class="lbl">kg</span><span></span><span class="lbl">Sets</span><span></span><span class="lbl">Reps</span><span></span>
+        ${it.sets.map((g, r) => `
+        <button class="step" data-act="w-" data-row="${r}" aria-label="Lighter">−</button>
+        <input class="f-w" data-row="${r}" inputmode="decimal" value="${g.w ?? ""}" aria-label="Weight in kg" autocomplete="off">
+        <button class="step" data-act="w+" data-row="${r}" aria-label="Heavier">+</button>
+        <input class="f-n" data-row="${r}" inputmode="numeric" value="${g.n || ""}" aria-label="Sets" autocomplete="off">
+        <span class="x">×</span>
+        <input class="f-r" data-row="${r}" inputmode="numeric" value="${g.r ?? ""}" aria-label="Reps" autocomplete="off">
+        <button class="del" data-act="row-del" data-row="${r}" aria-label="Remove these sets">✕</button>`).join("")}
+      </div>
+      <div class="item-actions"><button data-act="row-add">+ Add sets</button>
+        ${it.note || notesShown.has(it) ? "" : `<button class="link" data-act="note-show">Add note</button>`}</div>
+      ${it.note || notesShown.has(it) ? `<textarea class="f-note" aria-label="Note" placeholder="Note for this exercise today">${esc(it.note)}</textarea>` : ""}
+    </section>`;
+  });
+  if (!s.items.length) html += `<p class="empty">Add the first exercise for this workout.</p>`;
+  html += `<button class="primary" data-act="add-exercise">+ Add exercise</button>
+    <button class="wide link danger" data-act="delete-session" style="margin-top:16px">Delete this workout</button>`;
+  return html;
+}
+
+let pickQuery = "";
+const notesShown = new WeakSet();
+const tabNames = { today: "Today", history: "History", exercises: "Exercises" };
+function viewPicker() {
+  const s = sessionById(ui.id);
+  if (!s) { goTab(ui.tab); return ""; }
+  return `<button class="back" data-act="back">‹ Workout</button>
+    <h1 class="view-title">Add exercise</h1>
+    <input id="pick-search" type="search" placeholder="Search or type a new name" aria-label="Search exercises" value="${esc(pickQuery)}" autocomplete="off" style="margin-bottom:12px">
+    <div id="pick-list">${pickerListHtml(s)}</div>`;
+}
+function pickerListHtml(s) {
+  const inSession = new Set(s.items.map(i => i.ex));
+  const { html, exact, count } = exerciseLists(pickQuery, (e, date) => `<li><button class="item" data-act="pick" data-id="${e.id}">
+    <span class="t"><span>${esc(e.name)}</span><span class="when">${date ? esc(fmtDate(date, { noDay: true })) : "New"}</span></span></button></li>`, inSession);
+  const q = pickQuery.trim();
+  const already = db.exercises.find(e => inSession.has(e.id) && e.name.toLowerCase() === q.toLowerCase());
+  if (already) return `<p class="empty">${esc(already.name)} is already in this workout.</p>`;
+  const create = q && !exact ? `<button class="${count ? "wide" : "primary"}" data-act="create">Add new exercise “${esc(q)}”</button>` : "";
+  if (!count) return create || `<p class="empty">Type the name of your first exercise.</p>`;
+  return `<section class="card" style="padding-top:4px">${html}</section>${create}`;
+}
+
+function viewSettings() {
+  return `<button class="back" data-act="back">‹ Back</button>
+    <h1 class="view-title">Settings</h1>
+    <section class="card"><h2>Backup</h2>
+      <p class="sub" style="margin-top:-8px">Your workouts are kept only on this phone. Deleting the app deletes them, so save a backup now and then, for example to iCloud Drive.</p>
+      <p class="sub">${db.sessions.length} workouts and ${db.exercises.length} exercises on this phone.</p>
+      <button class="primary" data-act="export" style="margin-top:12px">Save backup file</button>
+      <div class="row" style="margin-top:8px"><button data-act="copy">Copy backup</button><button data-act="restore-file">Restore from file</button></div>
+      <button class="wide link" data-act="restore-paste-show" style="margin-top:4px">Restore from pasted text</button>
+      <div id="paste-box" class="hidden"><textarea id="paste-text" aria-label="Backup text" placeholder='{"app":"gym", …}'></textarea>
+        <button class="wide" data-act="restore-paste" style="margin-top:8px">Restore</button></div>
+      <p class="status" id="backup-msg" role="status"></p>
+      <div id="manual-copy" class="hidden"><p class="sub">Copying isn't available here. Select and copy this text instead:</p><textarea readonly id="manual-copy-text"></textarea></div>
+    </section>`;
+}
+
+const views = { today: viewToday, history: viewHistory, exercises: viewExercises, exercise: viewExercise, session: viewSession, picker: viewPicker, settings: viewSettings };
+function render() {
+  const html = (ui.view ? views[ui.view] : views[ui.tab])();
+  if (html) $("app").innerHTML = html;
+  document.querySelectorAll("nav.tabs button").forEach(b => { if (b.dataset.tab === ui.tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+}
+// Re-render in place, keeping the scroll position.
+function refresh() { const y = window.scrollY; render(); window.scrollTo(0, y); }
+
+// ---------- actions ----------
+function newSession(items) {
+  const s = { id: uid(), date: todayIso(), home: false, created: Date.now(), items };
+  db.sessions.push(s); save();
+  ui.tab = "today"; go("session", s.id);
+}
+const defaultSets = () => [{ w: null, n: 4, r: 8 }];
+function currentItem(el) {
+  const s = sessionById(ui.id);
+  const card = el.closest("[data-item]");
+  return s && card ? { s, it: s.items[+card.dataset.item], card } : {};
+}
+function setMsg(t) { const m = $("backup-msg"); if (m) m.textContent = t; }
+function backupJson() { return JSON.stringify(db); }
+function restore(text) {
+  let d;
+  try { d = JSON.parse(text); } catch { setMsg("That text isn't a backup. Copy the whole backup and try again."); return; }
+  const problem = validate(d);
+  if (problem) { setMsg(problem); return; }
+  const dates = d.sessions.map(s => s.date).sort();
+  const range = dates.length ? ` from ${fmtDate(dates[0], { noDay: true })} to ${fmtDate(dates[dates.length - 1], { noDay: true })}` : "";
+  if (!confirm(`Replace the ${db.sessions.length} workouts on this phone with the ${d.sessions.length} workouts in this backup${range}?`)) return;
+  for (const s of d.sessions) { s.home = !!s.home; for (const i of s.items) { i.note = i.note || ""; } }
+  for (const e of d.exercises) e.note = e.note || "";
+  db = d; save();
+  ui = { tab: "history", view: null, id: null, from: null }; saveUi(); render();
+  window.scrollTo(0, 0);
+}
+
+document.addEventListener("click", async ev => {
+  const tab = ev.target.closest("nav.tabs button");
+  if (tab) { if (tab.dataset.tab === "history") historyShown = PAGE; goTab(tab.dataset.tab); return; }
+  const b = ev.target.closest("[data-act]");
+  if (!b || b.disabled) return;
+  const act = b.dataset.act;
+  const row = +b.dataset.row;
+  switch (act) {
+    case "back": back(); break;
+    case "settings": go("settings"); break;
+    case "start": newSession([]); break;
+    case "repeat": {
+      const src = sessionById(b.dataset.id);
+      newSession(src.items.map(i => ({ ex: i.ex, sets: copySets(lastTime(i.ex, todayIso())?.sets || i.sets), note: "" })));
+      break;
+    }
+    case "open-session": go("session", b.dataset.id); break;
+    case "open-exercise": exShown = PAGE; go("exercise", b.dataset.id); break;
+    case "more-history": historyShown += PAGE * 2; refresh(); break;
+    case "more-exercise": exShown += PAGE * 2; refresh(); break;
+    case "home": { const s = sessionById(ui.id); s.home = !s.home; save(); b.setAttribute("aria-pressed", s.home); break; }
+    case "add-exercise": pickQuery = ""; ui.view = "picker"; saveUi(); render(); window.scrollTo(0, 0); break;
+    case "pick": case "create": {
+      const s = sessionById(ui.id);
+      let e;
+      if (act === "create") {
+        let name = pickQuery.trim().replace(/\s+/g, " ");
+        name = name[0].toUpperCase() + name.slice(1);
+        e = db.exercises.find(x => x.name.toLowerCase() === name.toLowerCase());
+        if (!e) { e = { id: uid(), name, note: "" }; db.exercises.push(e); }
+      } else e = exById(b.dataset.id);
+      const last = lastTime(e.id, s.date, s.id);
+      s.items.push({ ex: e.id, sets: last ? copySets(last.sets) : defaultSets(), note: "" });
+      save(); back();
+      break;
+    }
+    case "w-": case "w+": {
+      const { it, card } = currentItem(b);
+      const g = it.sets[row];
+      g.w = stepWeight(it.ex, g.w, act === "w+" ? 1 : -1);
+      save();
+      card.querySelector(`.f-w[data-row="${row}"]`).value = g.w;
+      break;
+    }
+    case "row-add": {
+      const { it } = currentItem(b);
+      const prev = it.sets[it.sets.length - 1];
+      it.sets.push(prev ? { w: prev.w, n: 1, r: prev.r } : defaultSets()[0]);
+      save(); refresh();
+      break;
+    }
+    case "row-del": { const { it } = currentItem(b); it.sets.splice(row, 1); save(); refresh(); break; }
+    case "same": {
+      const { s, it } = currentItem(b);
+      it.sets = copySets(lastTime(it.ex, s.date, s.id).sets); save(); refresh();
+      break;
+    }
+    case "note-show": { const { it } = currentItem(b); notesShown.add(it); refresh(); $("app").querySelector(`[data-item="${b.closest("[data-item]").dataset.item}"] .f-note`).focus(); break; }
+    case "item-del": {
+      const { s, it } = currentItem(b);
+      if (!confirm(`Remove ${exById(it.ex)?.name} from this workout?`)) return;
+      s.items.splice(s.items.indexOf(it), 1); save(); refresh();
+      break;
+    }
+    case "delete-session": {
+      const s = sessionById(ui.id);
+      if (!confirm(`Delete the workout on ${fmtDate(s.date)}? This can't be undone.`)) return;
+      db.sessions = db.sessions.filter(x => x !== s); save();
+      ui.view = null; goTab(ui.tab);
+      break;
+    }
+    case "merge": {
+      const from = exById(ui.id), into = exById($("merge-into").value);
+      if (!into) { $("ex-error").textContent = "Choose the exercise to merge into."; return; }
+      if (!confirm(`Move all of ${from.name}'s history into ${into.name} and remove ${from.name}?`)) return;
+      for (const s of db.sessions) {
+        const target = s.items.find(i => i.ex === into.id);
+        for (const i of s.items.filter(i => i.ex === from.id)) {
+          if (target) { target.sets.push(...i.sets); if (i.note) target.note = [target.note, i.note].filter(Boolean).join(" · "); s.items.splice(s.items.indexOf(i), 1); }
+          else i.ex = into.id;
+        }
+      }
+      db.exercises = db.exercises.filter(e => e !== from); save();
+      ui.id = into.id; saveUi(); render(); window.scrollTo(0, 0);
+      break;
+    }
+    case "delete-exercise": {
+      const e = exById(ui.id);
+      if (!confirm(`Delete ${e.name}?`)) return;
+      db.exercises = db.exercises.filter(x => x !== e); save(); back();
+      break;
+    }
+    case "export": {
+      const name = `gym-backup-${todayIso()}.json`;
+      const file = new File([backupJson()], name, { type: "application/json" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); setMsg("Backup saved."); } catch (err) { if (err.name !== "AbortError") setMsg("Couldn't share the file. Try Copy backup instead."); }
+      } else {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(file); a.download = name; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        setMsg("Backup downloaded.");
+      }
+      break;
+    }
+    case "copy": {
+      try { await navigator.clipboard.writeText(backupJson()); setMsg("Backup copied. Paste it somewhere safe, such as Notes."); }
+      catch { $("manual-copy").classList.remove("hidden"); $("manual-copy-text").value = backupJson(); $("manual-copy-text").select(); }
+      break;
+    }
+    case "restore-file": $("restore-file").click(); break;
+    case "restore-paste-show": $("paste-box").classList.remove("hidden"); $("paste-text").focus(); break;
+    case "restore-paste": restore($("paste-text").value.trim()); break;
+  }
+});
+
+$("restore-file").addEventListener("change", async ev => {
+  const f = ev.target.files[0];
+  ev.target.value = "";
+  if (f) restore((await f.text()).trim());
+});
+
+// Typing saves on every keystroke, so switching apps mid-workout loses nothing.
+document.addEventListener("input", ev => {
+  const t = ev.target;
+  if (t.id === "ex-search") { exQuery = t.value; $("ex-list").innerHTML = exerciseListHtml(); return; }
+  if (t.id === "pick-search") { pickQuery = t.value; $("pick-list").innerHTML = pickerListHtml(sessionById(ui.id)); return; }
+  if (t.id === "s-date") { if (ISO.test(t.value)) { sessionById(ui.id).date = t.value; save(); } return; }
+  if (t.id === "ex-name" || t.id === "ex-note") {
+    const e = exById(ui.id);
+    if (t.id === "ex-note") { e.note = t.value.trim(); save(); return; }
+    const name = t.value.trim().replace(/\s+/g, " ");
+    const clash = db.exercises.find(x => x !== e && x.name.toLowerCase() === name.toLowerCase());
+    $("ex-error").textContent = !name ? "Give the exercise a name." : clash ? `There's already an exercise called ${clash.name}. Use Merge to combine them.` : "";
+    if (name && !clash) { e.name = name; save(); document.querySelector(".view-title").textContent = name; }
+    return;
+  }
+  const { it } = currentItem(t);
+  if (!it) return;
+  if (t.classList.contains("f-note")) { it.note = t.value; save(); return; }
+  const g = it.sets[+t.dataset.row];
+  if (!g) return;
+  if (t.classList.contains("f-w")) { const v = parseFloat(t.value.replace(",", ".")); g.w = isNaN(v) ? null : v; }
+  if (t.classList.contains("f-n")) g.n = parseInt(t.value, 10) || 0;
+  if (t.classList.contains("f-r")) { const v = parseInt(t.value, 10); g.r = isNaN(v) ? null : v; }
+  save();
+});
+// After changing a workout's date, its "last time" lines change too.
+document.addEventListener("change", ev => { if (ev.target.id === "s-date") refresh(); });
+document.addEventListener("focusin", ev => { if (ev.target.matches(".sets input")) ev.target.select(); });
+
+// A workout left open in yesterday's session shouldn't hijack today: re-render when the app comes back.
+let lastDay = todayIso();
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && todayIso() !== lastDay) { lastDay = todayIso(); if (!ui.view) render(); }
+});
+
+render();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
