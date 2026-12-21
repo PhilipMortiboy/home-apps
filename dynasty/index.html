@@ -476,7 +476,7 @@ function summaryView(save, s) {
   const groups = {};
   awards.forEach(a => (groups[a.award] = groups[a.award] || []).push(a));
   return `<div class="card"><div class="row between"><h2>Season</h2><button class="btn quiet" data-act="sum-open">Edit</button></div>
-    ${line("Record", r.overall)}${cfb ? line("Regular season", r.regular) + line("Conference", r.conf) + line("CFB Playoff", r.playoff) : line("Playoffs", r.playoff)}
+    ${line("Record", cfb ? r.overall : r.regular)}${cfb ? line("Regular season", r.regular) + line("Conference", r.conf) + line("CFB Playoff", r.playoff) : line("Playoffs", r.playoff)}
     ${line("Finish", sm.finish)}${line(cfb ? "National champion" : "Super Bowl winner", sm.champion)}${line("Runner-up", sm.runnerUp)}
     ${(sm.highlights || []).length ? `<h3>Highlights</h3><ul class="people">${sm.highlights.map(h => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}
     ${Object.keys(groups).map(k => `<h3>${esc(k)}</h3>${peopleList(groups[k])}`).join("")}
