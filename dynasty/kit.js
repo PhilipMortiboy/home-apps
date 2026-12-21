@@ -8,7 +8,8 @@
   // A save's uniform config:
   //   order:    which parts the shorthand lists, e.g. ["j","p","s"] or ["h","j","p"]
   //   helmet:   default helmet option name
-  //   helmets:  { name: { base, accent?, logo: "mark"|"wings"|"O"|"plain", mask?, stripe?: [names] (centre stripe) } }
+  //   helmets:  { name: { base, accent?, logo: "mark"|"wings"|"O"|"plain", mask?, stripe?: [names] (centre stripe),
+  //              plate?: [names] (small coloured plate above the facemask) } }
   //   palette:  { name: "#hex" | { hex, num?, outline?, outlineWidth?, outline2?, trim? (collar and cuffs),
   //              cuff? ("none" = plain sleeves), yoke? (shoulder colour), piping? (edge of collar and cuffs),
   //              collar? ("v"), sleeveEdge? (thin line at the sleeve ends), parts? (which chips offer it),
@@ -57,6 +58,7 @@
       "Throwback Yellow": { base: "Throwback Yellow", accent: "Throwback Green", logo: "O", stripe: ["Throwback Green", "White", "Throwback Green"] },
       "Throwback Green": { base: "Throwback Green", accent: "Throwback Yellow", logo: "O" },
       Nightmare: { base: "Nightmare", accent: "Chrome", logo: "wings" },
+      Heroes: { base: "Slate", accent: "Silver", logo: "wings", plate: ["Plate Blue", "Bright Green", "Yellow"] },
     },
     palette: {
       Green: { hex: "#0A8F42", num: "Yellow", trim: "Yellow", cuff: "none" },
@@ -65,7 +67,9 @@
       Black: { hex: "#141414", num: "Silver", outline: "Bright Green", outlineWidth: 3, trim: "Chrome", cuff: "none" },
       "White/Chrome": { hex: "#F4F5F6", num: "Silver", outline: "Black", trim: "Chrome", cuff: "none" },
       Chrome: { hex: "#BFC5CB", hidden: true },
-      Silver: { hex: "#D9DDE1", hidden: true },
+      Silver: { hex: "#D9DDE1", parts: ["p"] },
+      Slate: { hex: "#3A4048", hidden: true },
+      "Plate Blue": { hex: "#2F7FD8", hidden: true },
       "Bright Green": { hex: "#3DAE2B", hidden: true },
       "Green Dark": { hex: "#05612A", hidden: true },
       Nightmare: { hex: "#1E241F", num: "Volt", trim: "Volt", cuff: "none", hidden: true },
@@ -168,7 +172,7 @@
 
   // ---- Drawing ----
   // Front-on helmet sitting on the collar: round shell, open face, cage facemask.
-  function frontHelmet(fill, mask, edge, id, stripe) {
+  function frontHelmet(fill, mask, edge, id, stripe, plate) {
     // Traced from the reference figure: a tall round shell, a wide face opening with angled top
     // corners, one cage bar with two uprights, and a white chin cup that hangs below the shell.
     const shell = "M31.2 19 C31.2 3.5 41.5 0.8 50 0.8 C58.5 0.8 68.8 3.5 68.8 19 L68.8 33 Q68.6 37 66 38.4 L34 38.4 Q31.4 37 31.2 33 Z";
@@ -179,12 +183,13 @@
   <path d="M33 24.4 L38 18.8 L62 18.8 L67 24.4 L66.2 38.4 L33.8 38.4 Z" fill="#20262A"/>
   <path d="M43.5 38.3 Q50 36.6 56.5 38.3 L56 39.5 L44 39.5 Z" fill="#F4F5F6"/>
   <path d="M38 18.8 L62 18.8" stroke="${edge}" stroke-width="0.8" stroke-opacity="0.5"/>
+  ${plate.length ? `<clipPath id="${id}p"><rect x="44" y="14.2" width="12" height="4" rx="1"/></clipPath><g clip-path="url(#${id}p)">${plate.map((col, i) => { const w = 12 / plate.length, l = i ? 44 + i * w : 38, r = i < plate.length - 1 ? 44 + (i + 1) * w : 62; return `<path d="M${l - 1.2} 18.2 L${r - 1.2} 18.2 L${r + 1.2} 14.2 L${l + 1.2} 14.2 Z" fill="${col}"/>`; }).join("")}</g><rect x="44" y="14.2" width="12" height="4" rx="1" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="0.5"/>` : ""}
   <path d="M32.6 23.8 L34 38.2 L42.8 32.6 L57.2 32.6 L66 38.2 L67.4 23.8 M44 32.6 L45.4 42.6 M56 32.6 L54.6 42.6" stroke="${mask}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
   }
 
   // Side-view helmet facing left, for saves whose helmets differ by their side decal (Oregon's wings).
   // Drawn in a 64 x 48 box.
-  function sideHelmet(H, fill, acc, mask, edge, id, stripe) {
+  function sideHelmet(H, fill, acc, mask, edge, id, stripe, plate) {
     const shell = "M14 21 C14 8 26 1 38 1 C52 1 62 11 62 25 C62 31 60 36 57 39 L50 40 C47 40 45.5 42 44.5 45 L32 45 C28 45 25.5 42.5 25 39 L22.5 33.5 C18 32 14.5 28 14 21 Z";
     let decal = "";
     if (H.logo === "wings") {
@@ -205,6 +210,7 @@
     return `<defs><clipPath id="${id}c"><path d="${shell}"/></clipPath></defs>
     <path d="${shell}" fill="${fill}" stroke="${edge}" stroke-width="1"/>
     ${band}${decal}
+    ${plate.length ? `<g clip-path="url(#${id}c)">${plate.map((col, i) => `<rect x="13" y="${13.2 + i * 6 / plate.length}" width="4.2" height="${6 / plate.length + 0.05}" fill="${col}"/>`).join("")}</g>` : ""}
     <path d="${shell}" fill="url(#${id}s)"/>
     <circle cx="34.5" cy="39" r="3.4" fill="rgba(0,0,0,.6)"/>
     <path d="M15 20 L8 20 Q4 20.5 4 25 L4 34 Q5 40.5 12 42 L27 42 M4.5 30 L23 31 M8.5 20 L10.5 41.5 M15 20 L18 31" stroke="${mask}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
@@ -226,7 +232,7 @@
     const yoke = J.yoke ? c(J.yoke) : null;
     const piping = J.piping ? c(J.piping) : null;
     const outline2 = J.outline2 ? c(J.outline2) : null;
-    const hStripe = (H.stripe || []).map(c);
+    const hStripe = (H.stripe || []).map(c), hPlate = (H.plate || []).map(c);
     const hBase = c(H.base), hAcc = H.accent ? c(H.accent) : trim, mask = H.mask ? c(H.mask) : "#5B6066";
     const chromeBase = /chrome|silver/i.test(H.base);
     const edge = "rgba(0,0,0,.28)";
@@ -249,17 +255,17 @@
     const yokes = yoke ? `<path d="M40 40 L28 44 L17 56.5 L21.5 60 L31 50 L43 46 Z M60 40 L72 44 L83 56.5 L78.5 60 L69 50 L57 46 Z" fill="${yoke}"/>` : "";
 
     return `<svg viewBox="0 0 ${side ? 178 : 100} 172" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${(opts.title || label(cfg, kit)).replace(/"/g, "&quot;")}">
-  <defs>${chromeBase ? chromeGrad : ""}${shine}${pattern}</defs>
-  ${side ? `<g transform="translate(103 44) scale(1.17)">${sideHelmet(H, shellFill, hAcc, mask, edge, id, hStripe)}</g>` : ""}
+  <defs>${chromeBase ? chromeGrad : ""}${shine}${pattern}<linearGradient id="${id}m" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A9B0B7"/><stop offset=".3" stop-color="#E6E9EC"/><stop offset=".55" stop-color="${pHex}"/><stop offset="1" stop-color="#9097A0"/></linearGradient></defs>
+  ${side ? `<g transform="translate(103 44) scale(1.17)">${sideHelmet(H, shellFill, hAcc, mask, edge, id, hStripe, hPlate)}</g>` : ""}
   <path d="M28 44 L40 40 Q50 47 60 40 L72 44 L86 60 L78 70 L72 64 L72 100 L28 100 L28 64 L22 70 L14 60 Z" fill="${jHex}" stroke="${edge}" stroke-width="1"/>
   ${yokes}
   ${J.collar === "v" ? `<path d="M37.5 40.6 L62.5 40.6 L50 57 Z" fill="${trim}"/><path d="M42 40.6 L58 40.6 L50 51.2 Z" fill="${jHex}"/>` : `<path d="M38 40.6 L40 40 Q50 47 60 40 L62 40.6 Q50 54 38 40.6Z" fill="${trim}"/>`}
   ${J.sleeveEdge ? `<path d="M14.6 60.8 L22 70 M85.4 60.8 L78 70" stroke="${c(J.sleeveEdge)}" stroke-width="1.6" stroke-linecap="round"/>` : ""}
   ${piping && J.collar !== "v" ? `<path d="M38 40.6 Q50 54 62 40.6" fill="none" stroke="${piping}" stroke-width="1.5"/>` : ""}
   ${cuffs}${cuffPiping}
-  <g transform="translate(50 0) scale(1.12 1) translate(-50 0)">${frontHelmet(shellFill, mask, edge, id, hStripe)}</g>
+  <g transform="translate(50 0) scale(1.12 1) translate(-50 0)">${frontHelmet(shellFill, mask, edge, id, hStripe, hPlate)}</g>
   ${numText}
-  <path d="M29 100 L71 100 L72 139 L53 139 L50 112 L47 139 L28 139 Z" fill="${pHex}" stroke="${edge}" stroke-width="1"/>
+  <path d="M29 100 L71 100 L72 139 L53 139 L50 112 L47 139 L28 139 Z" fill="${/silver|chrome/i.test(kit && kit.p || "") ? `url(#${id}m)` : pHex}" stroke="${edge}" stroke-width="1"/>
   ${P.pattern ? `<path d="M29 100 L71 100 L72 139 L53 139 L50 112 L47 139 L28 139 Z" fill="url(#${id}p)"/>` : ""}
   ${legStripe(29.5, 1)}${legStripe(69, -1)}
   <rect x="30" y="139" width="15" height="27" rx="2" fill="${sHex}" stroke="${edge}" stroke-width="1"/>

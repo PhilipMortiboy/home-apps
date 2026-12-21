@@ -151,6 +151,7 @@ const KEY = "dynasty-log:v1"; // never rename: installed copies keep their data 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const clone = o => JSON.parse(JSON.stringify(o));
+const PRESET_NAMES = { jaguars: "Jaguars", oregon: "Oregon" };
 
 // ---------- Storage ----------
 // { settings: {token, repo, branch, path}, saves: { id: { data, sha, dirty, conflict?, synced? } } }
@@ -718,6 +719,10 @@ function viewEditSave(save) {
     <label class="f"><span>Uniform shorthand order</span><select id="es-order">${[["j,p,s", "jersey-pants-socks (helmet noted)"], ["h,j,p", "helmet-jersey-pants"], ["h,j,p,s", "helmet-jersey-pants-socks"], ["j,p", "jersey-pants"]].map(([v, l]) => `<option value="${v}"${cfg.order.join(",") === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>
     <label class="f"><span>Usual helmet</span><select id="es-helmet">${Object.keys(cfg.helmets).map(h => `<option${h === cfg.helmet ? " selected" : ""}>${esc(h)}</option>`).join("")}</select></label>
     <div class="actions"><button class="btn" data-act="es-save">Save</button></div></div>
+    <div class="card"><h2>Uniform set</h2>
+      <p class="note">Start from a ready-made set of colours, helmets and special kits. It replaces this save's uniform colours and helmets; logged games keep their uniform names.</p>
+      <label class="f"><span>Set</span><select id="es-set">${Object.keys(K.PRESETS).map(k => `<option value="${k}"${k === cfg.preset ? " selected" : ""}>${esc(PRESET_NAMES[k] || k)}</option>`).join("")}</select></label>
+      <div class="actions"><button class="btn ghost" data-act="es-set">Use this set</button></div></div>
     <div class="card"><h2>Uniform colours</h2>
       <div class="chips" style="margin-bottom:10px">${Object.keys(cfg.palette).filter(k => !K.entry(cfg, k).hidden).map(k => `<span class="fchip"><span class="sw" style="background:${K.hex(cfg, k)}"></span>${esc(k)}</span>`).join("")}</div>
       <div class="two"><label class="f"><span>New colour name</span><input id="pc-name" placeholder="Silver"></label><label class="f"><span>Colour</span><input type="color" id="pc-hex" value="#C0C0C0"></label></div>
@@ -880,6 +885,11 @@ document.addEventListener("click", async e => {
       save.colors = { primary: $("#es-c1").value, secondary: $("#es-c2").value, dark: $("#es-c3").value };
       save.uniforms.order = $("#es-order").value.split(","); save.uniforms.helmet = $("#es-helmet").value;
       done("Saved"); break;
+    }
+    case "es-set": {
+      const key = $("#es-set").value, P = K.PRESETS[key];
+      if (!P || !confirm("Replace " + save.team + "'s uniform colours and helmets with the " + (PRESET_NAMES[key] || key) + " set?")) break;
+      save.uniforms = Object.assign(clone(P), { preset: key }); done("Uniform set applied"); break;
     }
     case "pc-add": {
       const name = $("#pc-name").value.trim(); if (!name) { toast("Name the colour"); break; }
