@@ -109,8 +109,8 @@
       "Throwback White": { hex: "#FFFFFF", stripe: ["Black", "Throwback Red", "Black"], hoops: [["Black", 2], ["White", 1.5], ["Black", 1.5], ["Throwback Red", 4], ["Black", 1.5], ["White", 1.5], ["Black", 1.5]], hidden: true },
     },
     specials: [
-      { id: "home", name: "Home", kit: { h: "Black", j: "Black", p: "Black", s: "Black" } },
-      { id: "away", name: "Away", kit: { h: "Black", j: "White", p: "White", s: "Black" } },
+      { id: "home", name: "Home", aliases: ["black-black"], kit: { h: "Black", j: "Black", p: "Black", s: "Black" } },
+      { id: "away", name: "Away", aliases: ["white-white"], kit: { h: "Black", j: "White", p: "White", s: "White" } },
       { id: "throwback", name: "Throwback", aliases: ["throwbacks"], kit: { h: "Throwback", j: "Throwback Black", p: "Throwback White", s: "Throwback White" } },
       { id: "gradient", name: "Gradient", kit: { h: "Black", j: "Gradient", p: "Black", s: "Black" } },
     ],
