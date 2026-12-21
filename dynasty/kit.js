@@ -79,15 +79,21 @@
       "Plate Blue": { hex: "#2F7FD8", hidden: true },
       "Bright Green": { hex: "#3DAE2B", hidden: true },
       "Green Dark": { hex: "#05612A", hidden: true },
-      Nightmare: { hex: "#1E241F", num: "Volt", trim: "Volt", cuff: "none", hidden: true },
       Volt: { hex: "#E3F21A", hidden: true },
       // Throwback set: two helmets, green and white jerseys, green and yellow pants, in a slightly
       // darker green and yellow than the current kits.
       "Throwback Green": { hex: "#13781F", num: "Throwback Yellow", outline: "White", trim: "Throwback Yellow", collar: "v", cuff: "none", sleeveEdge: "Throwback Yellow", parts: ["j", "p", "s"] },
       "Throwback White": { hex: "#FFFFFF", num: "Throwback Green", outline: "Throwback Yellow", outlineWidth: 3, trim: "Throwback Green", collar: "v", cuff: "none", parts: ["j"] },
       "Throwback Yellow": { hex: "#F4B80C", parts: ["p", "s"] },
+      Nightmare: { hex: "#1E241F", num: "Volt", trim: "Volt", cuff: "none" },
     },
     specials: [
+      { id: "home", name: "Home", kit: { h: "Green/Yellow", j: "Green", p: "Green", s: "Green" } },
+      { id: "road", name: "Road", kit: { h: "Green/Yellow", j: "White", p: "Green", s: "Green" } },
+      { id: "black", name: "Black", kit: { h: "Black", j: "Black", p: "Black", s: "Black" } },
+      { id: "chrome", name: "Chrome", kit: { h: "Chrome", j: "White/Chrome", p: "White/Chrome", s: "White/Chrome" } },
+      { id: "throwback-home", name: "Throwback Home", kit: { h: "Throwback Green", j: "Throwback Green", p: "Throwback Green", s: "Throwback Green" } },
+      { id: "throwback-road", name: "Throwback Road", kit: { h: "Throwback Yellow", j: "Throwback White", p: "Throwback Green", s: "Throwback Green" } },
       { id: "nightmare", name: "Nightmare", kit: { h: "Nightmare", j: "Nightmare", p: "Nightmare", s: "Nightmare" } },
     ],
   };
