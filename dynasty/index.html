@@ -117,10 +117,6 @@
   .kitbig svg { width: 100%; height: 100%; }
   .kitbig.wide { width: 178px; height: 172px; }
   .kitrow { display: flex; gap: 14px; align-items: flex-start; }
-  .kits { display: flex; flex-wrap: wrap; gap: 8px; }
-  .kitpick { border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 6px 6px 4px; cursor: pointer; width: 70px; text-align: center; font-size: 11px; line-height: 1.2; color: var(--ink); }
-  .kitpick svg { width: 40px; height: 69px; display: block; margin: 0 auto 2px; }
-  .kitpick[aria-pressed="true"] { border-color: var(--acc); box-shadow: 0 0 0 2px var(--acc); }
   .bracket .rd { margin: 0 0 10px; }
   .bracket .bg { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
   .bracket .bg:first-of-type { border-top: 0; }
@@ -646,11 +642,6 @@ function top25View(save, s) {
 
 // ----- Game form -----
 let draft = null; // the game being edited
-function pastKits(save) {
-  const seen = {};
-  save.seasons.forEach(s => (s.games || []).forEach(g => { if (g.uni) { const k = JSON.stringify(g.uni); seen[k] = seen[k] || { uni: g.uni, n: 0 }; seen[k].n++; } }));
-  return Object.values(seen).sort((a, b) => b.n - a.n).slice(0, 12).map(x => x.uni);
-}
 function viewGame(save, s, idx) {
   const isNew = idx === "new";
   const g0 = isNew ? null : (s.games || [])[+idx];
@@ -671,6 +662,13 @@ function viewGame(save, s, idx) {
     <div class="actions"><button class="btn" data-act="g-save">Save</button><button class="btn danger" data-act="g-del">Delete</button></div></div>`;
   return `<a class="back" href="${back}">‹ ${esc(s.year)}</a>
     <h1 style="margin-bottom:10px">${isNew ? "Log game" : "Edit game"}</h1>
+    <div class="card"><h2>Uniform</h2>
+      <div class="kitrow"><div class="kitbig${cfg.sideView ? " wide" : ""}">${kitSvg(save, g.uni, "", true)}</div><div class="grow"><div style="font-weight:700">${esc(K.label(cfg, g.uni) || "Pick a uniform")}</div>
+        <p class="note">${cfg.order.map(k => K.PART_NAMES[k]).join("-")}${cfg.order.includes("h") ? "" : ", " + esc(cfg.helmet).toLowerCase() + " helmet unless noted"}</p></div></div>
+      ${(cfg.specials || []).length ? `<h3>Ready-made kits</h3><div class="chips">${cfg.specials.map(sp => `<button class="fchip" data-act="kit-special" data-id="${esc(sp.id)}" aria-pressed="${g.uni && g.uni.special === sp.id}">${esc(sp.name)}</button>`).join("")}</div>` : ""}
+      <h3>Build</h3>${["h", "j", "p", "s"].map(part).join("")}
+      <p class="note">New colours or helmets: Edit save › Uniform colours.</p>
+    </div>
     <div class="card">
       <div class="two"><label class="f"><span>Week</span><input id="g-week" inputmode="numeric" value="${esc(g.week != null ? g.week : "")}"></label>
       <label class="f"><span>${cfb ? "Opp. rank" : "Kick-off"}</span>${cfb ? `<input id="g-rank" inputmode="numeric" value="${esc(g.oppRank || "")}" placeholder="#">` : `<input id="g-kick" value="${esc(g.kick || "")}" placeholder="1:00pm">`}</label></div>
@@ -684,14 +682,6 @@ function viewGame(save, s, idx) {
         ${cfb ? `<button class="fchip" data-act="g-conf" aria-pressed="${!!g.conf}">Conference</button><button class="fchip" data-act="g-cfp" aria-pressed="${!!g.cfp}">CFB Playoff</button>` : ""}</div>
       ${cfb ? `<div class="two"><label class="f"><span>Kick-off</span><input id="g-kick" value="${esc(g.kick || "")}" placeholder="3:30pm"></label>
         <label class="f"><span>Post-season label</span><input id="g-label" value="${esc(g.label || "")}" placeholder="Rose Bowl" list="labels"><datalist id="labels"><option value="Conf Champ"><option value="First Round"><option value="Rose Bowl"><option value="Orange Bowl"><option value="Sugar Bowl"><option value="Cotton Bowl"><option value="Peach Bowl"><option value="Fiesta Bowl"><option value="Citrus Bowl"><option value="Nat Champ"></datalist></label></div>` : ""}
-    </div>
-    <div class="card"><h2>Uniform</h2>
-      <div class="kitrow"><div class="kitbig${cfg.sideView ? " wide" : ""}">${kitSvg(save, g.uni, "", true)}</div><div class="grow"><div style="font-weight:700">${esc(K.label(cfg, g.uni) || "Pick a uniform")}</div>
-        <p class="note">${cfg.order.map(k => K.PART_NAMES[k]).join("-")}${cfg.order.includes("h") ? "" : ", " + esc(cfg.helmet).toLowerCase() + " helmet unless noted"}</p></div></div>
-      ${pastKits(save).length ? `<h3>Worn before</h3><div class="kits">${pastKits(save).map((u, i) => `<button class="kitpick" data-act="kit-past" data-i="${i}" aria-pressed="${JSON.stringify(u) === JSON.stringify(g.uni)}">${kitSvg(save, u)}${esc(K.label(cfg, u))}</button>`).join("")}</div>` : ""}
-      ${(cfg.specials || []).length ? `<h3>Ready-made kits</h3><div class="chips">${cfg.specials.map(sp => `<button class="fchip" data-act="kit-special" data-id="${esc(sp.id)}" aria-pressed="${g.uni && g.uni.special === sp.id}">${esc(sp.name)}</button>`).join("")}</div>` : ""}
-      <h3>Build</h3>${["h", "j", "p", "s"].map(part).join("")}
-      <p class="note">New colours or helmets: Edit save › Uniform colours.</p>
     </div>
     <div class="actions"><button class="btn" data-act="g-save">Save game</button><a class="btn ghost" href="${back}">Cancel</a>${isNew ? `<button class="btn quiet" data-act="g-bye">Add a bye week instead</button>` : `<button class="btn danger" data-act="g-del">Delete</button>`}</div>`;
 }
@@ -863,7 +853,6 @@ document.addEventListener("click", async e => {
       render(); break;
     }
     case "kit-special": { readGameForm(); const sp = save.uniforms.specials.find(x => x.id === el.dataset.id); draft.g.uni = Object.assign({}, sp.kit, { special: sp.id }); render(); break; }
-    case "kit-past": readGameForm(); draft.g.uni = clone(pastKits(save)[+el.dataset.i]); render(); break;
     case "g-bye": draft.g = { bye: true, week: draft.g.week }; render(); break;
     case "g-save": {
       readGameForm(); const g = draft.g;
