@@ -70,7 +70,7 @@
       "Chrome/Black": { base: "Chrome", accent: "Black", logo: "wings" },
       "Throwback Yellow": { base: "Throwback Yellow", accent: "Throwback Green", logo: "O", stripe: ["Throwback Green", "White", "Throwback Green"] },
       "Throwback Green": { base: "Throwback Green", accent: "Throwback Yellow", logo: "O" },
-      Nightmare: { base: "Nightmare", accent: "Chrome", logo: "wings" },
+      Nightmare: { base: "Nightmare Shell", accent: "Chrome", logo: "wings" },
       Heroes: { base: "Slate", accent: "Silver", logo: "wings", plate: ["Plate Blue", "Bright Green", "Yellow"] },
     },
     palette: {
@@ -91,13 +91,14 @@
       "Plate Blue": { hex: "#2F7FD8", hidden: true },
       "Bright Green": { hex: "#3DAE2B", hidden: true },
       "Green Dark": { hex: "#05612A", hidden: true },
-      Volt: { hex: "#E3F21A", hidden: true },
+      Volt: { hex: "#EFEB1C", hidden: true },
       // Throwback set: two helmets, green and white jerseys, green and yellow pants, in a slightly
       // darker green and yellow than the current kits.
       "Throwback Green": { hex: "#13781F", num: "Throwback Yellow", outline: "White", trim: "Throwback Yellow", collar: "v", cuff: "none", sleeveEdge: "Throwback Yellow", parts: ["j", "p", "s"] },
       "Throwback White": { hex: "#FFFFFF", num: "Throwback Green", outline: "Throwback Yellow", outlineWidth: 3, trim: "Throwback Green", collar: "v", cuff: "none", parts: ["j"] },
       "Throwback Yellow": { hex: "#F4B80C", parts: ["p", "s"] },
-      Nightmare: { hex: "#1E241F", num: "Volt", trim: "Volt", cuff: "none" },
+      Nightmare: { hex: "#3C483F", num: "Volt", trim: "Black", cuff: "none" },
+      "Nightmare Shell": { hex: "#1E241F", hidden: true },
     },
     specials: [
       { id: "home", name: "Home", kit: { h: "Green/Yellow", j: "Green", p: "Green", s: "Green" } },
