@@ -54,22 +54,32 @@
   }
   const listText = list => (list || []).map(personText).join("\n");
 
-  // ---- Waves: "In:" / "Out:" blocks, each split into waves by "—" lines ----
+  // ---- Waves: "In:" / "Out:" blocks, each split by when the move happened ----
+  // Waves are kept by position (off season, pre season, in season), so an empty one stays as [].
+  // A wave starts at its name, or at a "—" line for the next one.
+  const WAVE_NAMES = ["Off season", "Pre season", "In season"];
+  const waveName = i => WAVE_NAMES[i] || "Wave " + (i + 1);
+  const waveIndex = l => WAVE_NAMES.findIndex(n => n.replace(" ", "").toLowerCase() === l.replace(/[\s:-]/g, "").toLowerCase());
   function parseWaves(text) {
     const res = { in: [], out: [] };
-    let side = null, wave = null;
+    let side = null, at = 0;
     for (const l of lines(text)) {
       const head = l.match(/^(in|out)\s*:?\s*$/i);
-      if (head) { side = head[1].toLowerCase(); wave = []; res[side].push(wave); continue; }
+      if (head) { side = head[1].toLowerCase(); at = 0; continue; }
       if (!side || !l) continue;
-      if (SEP_RE.test(l)) { if (wave.length) { wave = []; res[side].push(wave); } continue; }
-      wave.push(parsePerson(l));
+      if (SEP_RE.test(l)) { at++; continue; }
+      if (waveIndex(l) >= 0) { at = waveIndex(l); continue; }
+      while (res[side].length <= at) res[side].push([]);
+      res[side][at].push(parsePerson(l));
     }
-    for (const k of ["in", "out"]) res[k] = res[k].filter(w => w.length);
     return res;
   }
   function wavesText(w) {
-    const side = waves => (waves || []).map(listText).join("\n—\n");
+    const side = waves => {
+      const all = (waves || []).slice();
+      while (all.length < WAVE_NAMES.length) all.push([]);
+      return all.map((x, i) => (i < WAVE_NAMES.length ? waveName(i) + ":" : "—") + (x.length ? "\n" + listText(x) : "")).join("\n");
+    };
     return "In:\n" + side(w && w.in) + "\n\nOut:\n" + side(w && w.out);
   }
 
@@ -227,7 +237,7 @@
   }
   const top25Text = list => (list || []).map(t => t.rank + " " + t.team + " " + t.record).join("\n");
 
-  const api = { parsePerson, personText, parseList, listText, parseWaves, wavesText, parseDraft, draftText,
+  const api = { parsePerson, personText, parseList, listText, parseWaves, wavesText, waveName, parseDraft, draftText,
     parseClass, classText, parseRoster, rosterText, parseGame, countRecord, isPost,
     parsePlayoffs, playoffsText, parseTop25, top25Text };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

@@ -420,7 +420,7 @@ function viewSeason(save, s) {
 // ----- Season sections: view + text editor -----
 const EDITORS = {
   roster: { label: "Roster", help: "One position per line: QB - Lawrence, Mullens. Blank line between offence, defence and specials. Mark a redshirt with *, a note in brackets: Hunter (CB). Squad lists: PS - Ewers QB, Jackson HB · Vet PS - … · IR - …", get: s => P.rosterText(s.roster), set: (s, t) => { s.roster = P.parseRoster(t); } },
-  moves: { label: "Free agency", help: "In: then Out:, one player per line (Saunders DT (trade)). A line of — starts the next wave.", get: s => P.wavesText(s.moves), set: (s, t) => { s.moves = P.parseWaves(t); } },
+  moves: { label: "Free agency", help: "In: then Out:, one player per line (Saunders DT (trade)). Put each player under Off season, Pre season or In season.", get: s => P.wavesText(s.moves), set: (s, t) => { s.moves = P.parseWaves(t); } },
   draft: { label: "Draft", help: "One pick per line: 1st Hunter CB/WR · UDFA Pancol WR", get: s => P.draftText(s.draft), set: (s, t) => { s.draft = P.parseDraft(t); } },
   transfers: { label: "Transfers", help: "#2 class, then Top 5: Ole Miss, Oregon, …, then In: and Out: lists. 4* Hankerson HB (#1 HB)", get: s => P.classText(s.transfers), set: (s, t) => { s.transfers = P.parseClass(t); } },
   recruits: { label: "Recruits", help: "#3 class, Top 5: …, then one recruit per line: 5* Crespo QB (#1 nat)", get: s => P.classText(s.recruits), set: (s, t) => { s.recruits = P.parseClass(t); } },
@@ -616,7 +616,7 @@ function rosterView(save, s) {
 }
 function movesView(s) {
   const m = s.moves || { in: [], out: [] };
-  const side = (title, waves) => `<h3>${title}</h3>${(waves || []).length ? waves.map((w, i) => `${waves.length > 1 ? `<div class="small muted" style="margin:8px 0 2px">Wave ${i + 1}</div>` : ""}${peopleList(w)}`).join("") : `<p class="muted small">None yet.</p>`}`;
+  const side = (title, waves) => `<h3>${title}</h3>${(waves || []).some(w => w.length) ? waves.map((w, i) => w.length ? `<div class="small muted" style="margin:8px 0 2px;font-weight:600">${P.waveName(i)}</div>${peopleList(w)}` : "").join("") : `<p class="muted small">None yet.</p>`}`;
   return `<div class="card"><div class="row between"><h2>Free agency</h2>${editBtn("moves")}</div>${side("Signed", m.in)}${side("Left", m.out)}</div>`;
 }
 function classView(title, c, key) {
