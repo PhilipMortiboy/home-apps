@@ -19,6 +19,7 @@
   //              word?: [text, colour] (lettering above the number), fade? (jersey fades to this
   //              colour at the hem), hoops?: [[name, height]] (sock bands from the top),
   //              stripe?: [names], pattern?, hidden? } }
+  //   chipsFirst: { part: [names] } chips to show first for a part; the rest keep palette order
   //   specials: [{ id, name, aliases?, kit }]
 
   const JAGS = {
@@ -50,6 +51,7 @@
   const OREGON = {
     order: ["h", "j", "p"],
     sideView: true,
+    chipsFirst: { j: ["Green", "White"] },
     helmet: "Green",
     helmets: {
       Green: { base: "Green", accent: "Green Dark", logo: "wings" },
@@ -312,7 +314,7 @@
     const yokes = yoke ? `<path d="M40 40 L28 44 L17 56.5 L21.5 60 L31 50 L43 46 Z M60 40 L72 44 L83 56.5 L78.5 60 L69 50 L57 46 Z" fill="${yoke}"/>` : "";
 
     return `<svg viewBox="0 0 ${side ? 178 : 100} 172" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${(opts.title || label(cfg, kit)).replace(/"/g, "&quot;")}">
-  <defs>${chromeBase ? chromeGrad : ""}${shine}${pattern}${fade}<linearGradient id="${id}m" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A9B0B7"/><stop offset=".3" stop-color="#E6E9EC"/><stop offset=".55" stop-color="${pHex}"/><stop offset="1" stop-color="#9097A0"/></linearGradient></defs>
+  <defs>${chromeBase ? chromeGrad : ""}${shine}${pattern}${fade}</defs>
   ${side ? `<g transform="translate(103 44) scale(1.17)">${sideHelmet(H, shellFill, hAcc, mask, edge, id, hStripe, hPlate)}</g>` : ""}
   <path d="M28 44 L40 40 Q50 47 60 40 L72 44 L86 60 L78 70 L72 64 L72 100 L28 100 L28 64 L22 70 L14 60 Z" fill="${fade ? `url(#${id}j)` : jHex}" stroke="${edge}" stroke-width="1"/>
   ${sides}
@@ -323,7 +325,7 @@
   ${cuffs}${cuffPiping}
   <g transform="translate(50 0) scale(1.12 1) translate(-50 0)">${frontHelmet(shellFill, mask, edge, id, hStripe, hPlate, H.stripeW)}</g>
   ${word}${numText}
-  <path d="M29 100 L71 100 L72 139 L53 139 L50 112 L47 139 L28 139 Z" fill="${/silver|chrome/i.test(kit && kit.p || "") ? `url(#${id}m)` : pHex}" stroke="${edge}" stroke-width="1"/>
+  <path d="M29 100 L71 100 L72 139 L53 139 L50 112 L47 139 L28 139 Z" fill="${pHex}" stroke="${edge}" stroke-width="1"/>
   ${P.pattern ? `<path d="M29 100 L71 100 L72 139 L53 139 L50 112 L47 139 L28 139 Z" fill="url(#${id}p)"/>` : ""}
   ${legStripe(29.5, 1)}${legStripe(69, -1)}
   <rect x="30" y="139" width="15" height="27" rx="2" fill="${sHex}" stroke="${edge}" stroke-width="1"/>
@@ -335,7 +337,9 @@
   // Chips the builder offers for each part.
   function options(cfg, part) {
     if (part === "h") return Object.keys(cfg.helmets).filter(k => !cfg.helmets[k].hidden);
-    return Object.keys(cfg.palette).filter(k => { const e = entry(cfg, k); return e && !e.hidden && (!e.parts || e.parts.includes(part)); });
+    const all = Object.keys(cfg.palette).filter(k => { const e = entry(cfg, k); return e && !e.hidden && (!e.parts || e.parts.includes(part)); });
+    const first = ((cfg.chipsFirst || {})[part] || []).filter(k => all.includes(k));
+    return first.concat(all.filter(k => !first.includes(k)));
   }
 
   const api = { PRESETS, current, blankConfig, PART_NAMES, parseUni, label, svg, options, hex, entry, contrast, lum };
