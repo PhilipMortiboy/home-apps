@@ -462,7 +462,7 @@ function gamesView(save, s) {
       <span class="kit">${kitSvg(save, g.uni)}</span>
       ${chip(g.opp)}
       <span class="grow"><div class="gl1">${g.label ? esc(g.label) + " · " : ""}<span class="muted">${venue}</span> ${g.oppRank ? `<span class="muted small">#${g.oppRank}</span> ` : ""}${esc(g.opp)}</div>
-        <div class="muted small gl1">${tags}${esc(K.label(save.uniforms, g.uni))}</div></span>
+        ${tags ? `<div class="muted small gl1">${tags}</div>` : ""}</span>
       <span class="res ${g.result || ""}">${esc(g.result || "")}</span>
       <span class="score">${g.us != null && g.them != null ? g.us + "–" + g.them : ""}</span></div>`;
   }).join("");
