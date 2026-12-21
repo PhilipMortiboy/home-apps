@@ -419,7 +419,7 @@ function viewSeason(save, s) {
 
 // ----- Season sections: view + text editor -----
 const EDITORS = {
-  roster: { label: "Roster", help: "One position per line: QB - Lawrence, Mullens. Blank line between offence, defence and specials. Mark a freshman with *, a note in brackets: Hunter (CB). Squad lists: PS - Ewers QB, Jackson HB · Vet PS - … · IR - …", get: s => P.rosterText(s.roster), set: (s, t) => { s.roster = P.parseRoster(t); } },
+  roster: { label: "Roster", help: "One position per line: QB - Lawrence, Mullens. Blank line between offence, defence and specials. Mark a redshirt with *, a note in brackets: Hunter (CB). Squad lists: PS - Ewers QB, Jackson HB · Vet PS - … · IR - …", get: s => P.rosterText(s.roster), set: (s, t) => { s.roster = P.parseRoster(t); } },
   moves: { label: "Free agency", help: "In: then Out:, one player per line (Saunders DT (trade)). A line of — starts the next wave.", get: s => P.wavesText(s.moves), set: (s, t) => { s.moves = P.parseWaves(t); } },
   draft: { label: "Draft", help: "One pick per line: 1st Hunter CB/WR · UDFA Pancol WR", get: s => P.draftText(s.draft), set: (s, t) => { s.draft = P.parseDraft(t); } },
   transfers: { label: "Transfers", help: "#2 class, then Top 5: Ole Miss, Oregon, …, then In: and Out: lists. 4* Hankerson HB (#1 HB)", get: s => P.classText(s.transfers), set: (s, t) => { s.transfers = P.parseClass(t); } },
@@ -612,7 +612,7 @@ function rosterView(save, s) {
   const list = (title, l) => l && l.length ? `<h3>${title}</h3><div class="small">${l.map(p => esc(p.name) + (p.pos ? ` <span class="muted">${esc(p.pos)}</span>` : "")).join(", ")}</div>` : "";
   return `<div class="card"><div class="row between"><h2>Depth chart</h2>${editBtn("roster")}</div>
     ${r.units.map(unit).join("")}${list("Practice squad", r.ps)}${list("Veteran practice squad", r.vetPs)}${list("Injured reserve", r.ir)}
-    ${save.game === "cfb" ? `<p class="note">* freshman</p>` : ""}</div>`;
+    ${save.game === "cfb" ? `<p class="note">* redshirt</p>` : ""}</div>`;
 }
 function movesView(s) {
   const m = s.moves || { in: [], out: [] };

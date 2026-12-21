@@ -20,7 +20,7 @@
     if (stars) { p.stars = +stars[1]; s = s.slice(stars[0].length); }
     const note = s.match(/\s*\(([^)]*)\)\s*$/);
     if (note) { p.note = clean(note[1]); s = s.slice(0, note.index); }
-    if (/\*$/.test(s)) { p.fresh = true; s = s.replace(/\*+$/, "").trim(); }
+    if (/\*$/.test(s)) { p.fresh = true; s = s.replace(/\*+$/, "").trim(); } // * = redshirt; the key keeps its old name so saved data still loads
     const parts = s.split(" ");
     if (parts.length > 1) {
       let last = parts[parts.length - 1].toUpperCase();
