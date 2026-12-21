@@ -79,7 +79,7 @@
       White: { hex: "#FFFFFF", num: "Green", trim: "Green", cuff: "none" },
       Black: { hex: "#141414", num: "Silver", outline: "Bright Green", outlineWidth: 3, trim: "Chrome", cuff: "none" },
       "White/Chrome": { hex: "#F4F5F6", num: "Silver", outline: "Black", trim: "Chrome", cuff: "none" },
-      Eggshell: { hex: "#F7F8F8", num: "Black", numSheen: "Sheen Green", outline: "Black", trim: "White", cuff: "none", yoke: "Silver", speckle: "Speckle", sockDefault: "Black", parts: ["j", "p"] },
+      Eggshell: { hex: "#F7F8F8", num: "Black", numSheen: "Sheen Green", outline: "Black", trim: "White", cuff: "none", speckle: "Speckle", sockDefault: "Black", parts: ["j", "p"] },
       "Sheen Green": { hex: "#5DBB3A", hidden: true },
       Speckle: { hex: "#2B3029", hidden: true },
       Chrome: { hex: "#BFC5CB", hidden: true },
@@ -337,7 +337,9 @@
 
     const numAt = `x="50" y="86" text-anchor="middle" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="27"`;
     const numText = (J.numShadow ? `<text ${numAt.replace('x="50"', 'x="51.5"')} fill="${c(J.numShadow)}">10</text>` : "") + (outline2 ? `<text ${numAt} fill="${outline2}" stroke="${outline2}" stroke-width="4.4" stroke-linejoin="round">10</text>` : "") +
-      `<text ${numAt} fill="${J.numSheen ? `url(#${id}n)` : num}" ${outline ? `stroke="${outline}" stroke-width="${J.outlineWidth || (outline2 ? 2 : 1.6)}" stroke-linejoin="round" paint-order="stroke"` : ""}>10</text>`;
+      `<text ${numAt} fill="${num}" ${outline ? `stroke="${outline}" stroke-width="${J.outlineWidth || (outline2 ? 2 : 1.6)}" stroke-linejoin="round" paint-order="stroke"` : ""}>10</text>` +
+      // On its own layer: Safari leaves text hollow when one element has both an outline and a gradient fill.
+      (J.numSheen ? `<text ${numAt} fill="url(#${id}n)">10</text>` : "");
     const word = J.word ? `<text x="50" y="63.5" text-anchor="middle" textLength="25" lengthAdjust="spacingAndGlyphs" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="10" fill="${c(J.word[1])}">${J.word[0]}</text>` : "";
     // Sleeve ends run (14,60)-(22,70) and (86,60)-(78,70); a cuff is a band 7 units up the sleeve.
     const cuffs = cuff ? `<path d="M14 60 L22 70 L26.6 64.7 L18.6 54.7 Z M86 60 L78 70 L73.4 64.7 L81.4 54.7 Z" fill="${cuff}"/>` : "";
