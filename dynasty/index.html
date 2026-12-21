@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#F4EEE3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Dynasty Log">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Dynasty Log</title>
+<style>
+  :root {
+    --bg: #F4EEE3; --card: #FFFCF6; --line: #E4DACA; --sand: #E9DFCC;
+    --sage: #7E9C80; --sage-dk: #56735A; --sage-lt: #DCE6D8;
+    --ink: #2E3830; --muted: #6D776D; --warn: #A4643F; --win: #4E7A52; --loss: #A4643F;
+    --acc: #56735A; --acc-lt: #DCE6D8; --acc-ink: #FFFFFF;
+    --r: 18px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 24px) env(safe-area-inset-left);
+  }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 14px 16px 40px; }
+  h1 { font-size: 26px; margin: 6px 0 2px; letter-spacing: -.3px; }
+  h2 { font-size: 18px; margin: 0 0 10px; }
+  h3 { font-size: 15px; margin: 14px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .sub { color: var(--muted); margin: 0 0 14px; font-size: 15px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; margin: 0 0 12px; }
+  .card.tap { cursor: pointer; display: block; color: inherit; text-decoration: none; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .row.between { justify-content: space-between; }
+  .grow { flex: 1; min-width: 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 44px; padding: 0 18px; border-radius: 14px; border: 0;
+    background: var(--acc); color: var(--acc-ink); font: 600 16px/1 inherit; cursor: pointer; text-decoration: none;
+  }
+  .btn.ghost { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  .btn.quiet { background: transparent; color: var(--acc); padding: 0 8px; }
+  .btn.danger { background: transparent; color: var(--warn); border: 1px solid var(--line); }
+  .btn.full { width: 100%; }
+  .btn:disabled { opacity: .5; }
+  .back { display: inline-flex; align-items: center; min-height: 44px; color: var(--acc); text-decoration: none; font-weight: 600; margin-left: -4px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .icon-btn { min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--muted); font-size: 22px; cursor: pointer; border-radius: 12px; }
+  input, select, textarea {
+    font: 16px/1.4 inherit; color: var(--ink); background: #fff; border: 1px solid var(--line);
+    border-radius: 12px; padding: 10px 12px; width: 100%; min-height: 44px;
+  }
+  textarea { min-height: 200px; font: 15px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+  label.f { display: block; margin: 0 0 12px; }
+  label.f > span { display: block; font-size: 13px; color: var(--muted); margin: 0 0 4px; font-weight: 600; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .fchip {
+    min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--card); color: var(--ink); font: 500 14px/1.2 inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .fchip[aria-pressed="true"] { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); }
+  .fchip .sw { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0,0,0,.2); display: inline-block; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px 12px; padding: 2px 16px 6px; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs .fchip { flex: none; }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .seg button { flex: 1; min-height: 44px; border: 0; background: var(--card); font: 600 15px inherit; color: var(--ink); cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background: var(--acc); color: var(--acc-ink); }
+  .msg { background: var(--sage-lt); border-radius: 12px; padding: 10px 12px; margin: 0 0 12px; font-size: 14px; }
+  .msg.warn { background: #F3E1D5; color: #6E3E22; }
+  .note { font-size: 13px; color: var(--muted); }
+  .hero { border-radius: var(--r); padding: 16px; margin: 0 0 12px; color: #fff; background: var(--acc); position: relative; overflow: hidden; }
+  .hero .big { font-size: 34px; font-weight: 800; letter-spacing: -.5px; line-height: 1.1; }
+  .hero .stripe { position: absolute; right: -20px; top: 0; bottom: 0; width: 90px; transform: skewX(-14deg); opacity: .9; }
+  .hero > * { position: relative; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--sand); color: var(--ink); }
+  .tm { display: inline-flex; align-items: center; justify-content: center; min-width: 42px; height: 24px; padding: 0 5px; border-radius: 6px; font: 800 11px/1 inherit; letter-spacing: .3px; border-bottom: 3px solid; flex: none; }
+  .res { font-weight: 800; width: 18px; text-align: center; flex: none; }
+  .res.W { color: var(--win); } .res.L { color: var(--loss); } .res.T { color: var(--muted); }
+  .game { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); cursor: pointer; min-height: 52px; }
+  .game:first-child { border-top: 0; }
+  .game .wk { width: 20px; color: var(--muted); font-size: 13px; text-align: right; flex: none; }
+  .game .kit { width: 26px; height: 44px; flex: none; }
+  .game .kit svg { width: 100%; height: 100%; }
+  .game .score { font-variant-numeric: tabular-nums; font-weight: 600; flex: none; text-align: right; }
+  .game.bye { color: var(--muted); cursor: default; font-size: 14px; min-height: 36px; }
+  .tag { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: var(--acc-lt); color: var(--ink); white-space: nowrap; }
+  .gl1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .game .tm { min-width: 38px; }
+  table.t { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+  table.t th, table.t td { padding: 7px 6px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  table.t th { font-size: 12px; color: var(--muted); font-weight: 700; position: sticky; top: 0; background: var(--card); }
+  table.t th:first-child, table.t td:first-child { text-align: left; position: sticky; left: 0; background: var(--card); z-index: 1; }
+  table.t tr.link { cursor: pointer; }
+  .scroll { overflow-x: auto; margin: 0 -16px; padding: 0 16px; -webkit-overflow-scrolling: touch; }
+  td.fix { color: var(--acc); font-weight: 700; }
+  td.fix::after { content: "•"; font-size: 10px; vertical-align: super; margin-left: 1px; }
+  .people { margin: 0; padding: 0; list-style: none; }
+  .people li { padding: 6px 0; border-top: 1px solid var(--line); display: flex; gap: 8px; align-items: baseline; }
+  .people li:first-child { border-top: 0; }
+  .pos { font-size: 12px; font-weight: 700; color: var(--muted); min-width: 40px; }
+  .depth { display: grid; grid-template-columns: 52px 1fr; gap: 4px 10px; font-size: 15px; }
+  .depth .slot { font-weight: 700; color: var(--muted); font-size: 13px; padding-top: 2px; }
+  .fresh { color: var(--acc); font-weight: 700; }
+  .kitbig { width: 110px; height: 189px; flex: none; }
+  .kitbig svg { width: 100%; height: 100%; }
+  .kitbig.wide { width: 178px; height: 172px; }
+  .kitrow { display: flex; gap: 14px; align-items: flex-start; }
+  .kits { display: flex; flex-wrap: wrap; gap: 8px; }
+  .kitpick { border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 6px 6px 4px; cursor: pointer; width: 70px; text-align: center; font-size: 11px; line-height: 1.2; color: var(--ink); }
+  .kitpick svg { width: 40px; height: 69px; display: block; margin: 0 auto 2px; }
+  .kitpick[aria-pressed="true"] { border-color: var(--acc); box-shadow: 0 0 0 2px var(--acc); }
+  .bracket .rd { margin: 0 0 10px; }
+  .bracket .bg { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .bracket .bg:first-of-type { border-top: 0; }
+  .bracket .won { font-weight: 700; }
+  .us { background: var(--acc-lt); border-radius: 6px; padding: 0 4px; }
+  .sync { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); min-height: 32px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sage); flex: none; }
+  .dot.pending { background: #D4A24C; } .dot.err { background: var(--warn); } .dot.off { background: #B9B2A4; }
+  .yr td:first-child { font-weight: 700; }
+  .empty { text-align: center; color: var(--muted); padding: 22px 8px; }
+  .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 20; max-width: 90vw; }
+  details summary { cursor: pointer; min-height: 32px; color: var(--acc); font-weight: 600; }
+  .stack > * + * { margin-top: 8px; }
+  .spacer { height: 8px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="toast" class="toast hidden"></div>
+<script src="parse.js"></script>
+<script src="kit.js"></script>
+<script src="teams.js"></script>
+<script>
+"use strict";
+const P = window.DL_PARSE, K = window.DL_KIT, T = window.DL_TEAMS;
+const KEY = "dynasty-log:v1"; // never rename: installed copies keep their data under this key
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+
+// ---------- Storage ----------
+// { settings: {token, repo, branch, path}, saves: { id: { data, sha, dirty, conflict?, synced? } } }
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.saves) return s; } catch (e) {}
+  return { settings: { token: "", repo: "PhilipMortiboy/madden", branch: "main", path: "data" }, saves: {} };
+}
+let store = load();
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(store)); }
+  catch (e) { toast("Couldn't save on this phone: storage is full"); }
+}
+const saveList = () => Object.values(store.saves).map(s => s.data).sort((a, b) => (a.title || "").localeCompare(b.title || ""));
+const getSave = id => store.saves[id] && store.saves[id].data;
+function changed(id) {
+  const s = store.saves[id];
+  s.dirty = true; s.data.updated = new Date().toISOString();
+  persist(); scheduleSync();
+}
+
+// ---------- GitHub sync ----------
+let syncState = { status: "idle", msg: "" }, syncTimer = null, syncing = false;
+const ghOk = () => !!(store.settings.token && store.settings.repo);
+const b64 = str => { const bytes = new TextEncoder().encode(str); let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(bin); };
+const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, "")), c => c.charCodeAt(0)));
+function gh(path, opts) {
+  opts = opts || {};
+  const st = store.settings;
+  return fetch("https://api.github.com/repos/" + st.repo + "/contents/" + path + (opts.method ? "" : "?ref=" + encodeURIComponent(st.branch || "main")), {
+    method: opts.method || "GET", cache: "no-store",
+    headers: Object.assign({ Authorization: "Bearer " + st.token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }, opts.body ? { "Content-Type": "application/json" } : {}),
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+}
+const fileOf = id => (store.settings.path ? store.settings.path.replace(/\/$/, "") + "/" : "") + id + ".json";
+const toJson = data => JSON.stringify(data, null, 2) + "\n";
+function scheduleSync() { clearTimeout(syncTimer); syncTimer = setTimeout(sync, 1500); paintSync(); }
+async function put(id, sha) {
+  const s = store.saves[id];
+  const res = await gh(fileOf(id), { method: "PUT", body: { message: "Update " + (s.data.title || id), content: b64(toJson(s.data)), branch: store.settings.branch || "main", sha: sha || undefined } });
+  if (res.ok) { const j = await res.json(); s.sha = j.content.sha; s.dirty = false; delete s.conflict; return true; }
+  if (res.status === 409 || res.status === 422) return "conflict";
+  throw new Error("GitHub said " + res.status + (res.status === 401 ? " (check the token)" : res.status === 404 ? " (check repo and token access)" : ""));
+}
+async function fetchRemote(id) {
+  const res = await gh(fileOf(id));
+  if (!res.ok) throw new Error("Couldn't read " + id + " (" + res.status + ")");
+  const j = await res.json();
+  return { sha: j.sha, data: JSON.parse(unb64(j.content)) };
+}
+async function sync() {
+  if (!ghOk() || syncing) { paintSync(); return; }
+  if (!navigator.onLine) { syncState = { status: "off", msg: "Offline: changes saved on this phone" }; paintSync(); return; }
+  syncing = true; syncState = { status: "busy", msg: "Syncing…" }; paintSync();
+  try {
+    const dir = store.settings.path || "";
+    const res = await gh(dir);
+    if (res.status === 404) throw new Error("Folder '" + dir + "' not found in " + store.settings.repo);
+    if (!res.ok) throw new Error("GitHub said " + res.status + (res.status === 401 ? " (check the token)" : ""));
+    const files = (await res.json()).filter(f => /\.json$/.test(f.name));
+    let pulled = 0, pushed = 0, conflicts = 0;
+    for (const f of files) {
+      const id = f.name.replace(/\.json$/, "");
+      const local = store.saves[id];
+      if (!local) { const r = await fetchRemote(id); store.saves[id] = { data: r.data, sha: r.sha, dirty: false }; pulled++; continue; }
+      if (local.sha === f.sha) continue;
+      if (!local.dirty) { const r = await fetchRemote(id); local.data = r.data; local.sha = r.sha; pulled++; continue; }
+      if (!local.conflict || local.conflict.sha !== f.sha) { const r = await fetchRemote(id); local.conflict = r; }
+      conflicts++;
+    }
+    for (const id of Object.keys(store.saves)) {
+      const s = store.saves[id];
+      if (!s.dirty || s.conflict) continue;
+      const remote = files.find(f => f.name === id + ".json");
+      if (s.sha && !remote) { s.sha = null; }
+      const r = await put(id, s.sha);
+      if (r === "conflict") { s.conflict = await fetchRemote(id); conflicts++; } else pushed++;
+    }
+    persist();
+    syncState = conflicts ? { status: "err", msg: conflicts + " save" + (conflicts > 1 ? "s" : "") + " changed in both places" }
+      : { status: "ok", msg: "Synced " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) };
+    if (pulled) render();
+  } catch (e) {
+    syncState = { status: "err", msg: e.message || "Sync failed" };
+  } finally { syncing = false; paintSync(); }
+}
+async function resolve(id, keepMine) {
+  const s = store.saves[id];
+  if (!s.conflict) return;
+  if (keepMine) { s.sha = s.conflict.sha; delete s.conflict; s.dirty = true; persist(); await sync(); }
+  else { s.data = s.conflict.data; s.sha = s.conflict.sha; s.dirty = false; delete s.conflict; persist(); }
+  render();
+}
+function syncLine() {
+  const pending = Object.values(store.saves).some(s => s.dirty);
+  if (!ghOk()) return `<div class="sync"><span class="dot off"></span>Not connected to GitHub: <a href="#/settings">set up sync</a></div>`;
+  const cls = syncState.status === "err" ? "err" : syncState.status === "off" ? "off" : pending || syncState.status === "busy" ? "pending" : "";
+  return `<div class="sync"><span class="dot ${cls}"></span><span class="grow">${esc(syncState.msg || (pending ? "Changes waiting to sync" : "Up to date"))}</span><button class="btn quiet" data-act="sync">Sync</button></div>`;
+}
+function paintSync() { const el = $("#syncline"); if (el) el.innerHTML = syncLine(); }
+window.addEventListener("online", () => sync());
+
+// ---------- Season maths ----------
+const played = s => (s.games || []).filter(g => !g.bye);
+function records(save, s) {
+  const g = played(s), cfb = save.game === "cfb";
+  const reg = P.countRecord(g.filter(x => !P.isPost(x)));
+  const post = P.countRecord(g.filter(x => cfb ? x.cfp : P.isPost(x)));
+  const conf = P.countRecord(g.filter(x => x.conf));
+  const all = P.countRecord(g);
+  const o = (s.summary && s.summary.record) || {};
+  return {
+    overall: o.overall || (all.played ? all.text : ""),
+    regular: o.regular || (reg.played ? reg.text : ""),
+    conf: o.conf || (conf.played ? conf.text : ""),
+    playoff: o.playoff || (post.played ? post.text : ""),
+    overridden: !!(o.overall || o.regular || o.conf || o.playoff),
+    left: (s.games || []).filter(x => !x.bye && !x.result).length,
+  };
+}
+function recordLine(save, s) {
+  const r = records(save, s);
+  if (save.game === "cfb") return [r.overall, r.regular && r.regular !== r.overall ? "Reg " + r.regular + (r.conf ? " (" + r.conf + ")" : "") : ""].filter(Boolean).join(" · ");
+  return r.regular ? r.regular + (r.playoff ? " (" + r.playoff + ")" : "") : "";
+}
+const seasonOf = (save, year) => save.seasons.find(s => String(s.year) === String(year));
+const sortedSeasons = save => save.seasons.slice().sort((a, b) => a.year - b.year);
+
+// ---------- Small renderers ----------
+function chip(name) {
+  const t = T.team(name);
+  return `<span class="tm" style="background:${t.c1};color:${K.contrast(t.c1)};border-color:${t.c2}" title="${esc(t.name)}">${esc(t.abbr)}</span>`;
+}
+function kitSvg(save, uni, title, side) { return uni ? K.svg(save.uniforms, uni, { title, side }) : ""; }
+function setAccent(save) {
+  const r = document.documentElement.style;
+  if (!save) { r.setProperty("--acc", "#56735A"); r.setProperty("--acc-lt", "#DCE6D8"); r.setProperty("--acc-ink", "#fff"); return; }
+  const c = save.colors || {};
+  const acc = c.primary || "#56735A";
+  r.setProperty("--acc", acc); r.setProperty("--acc-ink", K.contrast(acc));
+  r.setProperty("--acc-lt", mix(acc, "#FFFFFF", .82));
+  document.querySelector('meta[name="theme-color"]').content = "#F4EEE3";
+}
+function mix(a, b, t) {
+  const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const x = p(a), y = p(b);
+  return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join("");
+}
+function toast(text) {
+  const t = $("#toast"); t.textContent = text; t.classList.remove("hidden");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add("hidden"), 2600);
+}
+function peopleList(list, opts) {
+  opts = opts || {};
+  if (!list || !list.length) return `<p class="muted small">None yet.</p>`;
+  return `<ul class="people">${list.map(p => `<li>${p.round ? `<span class="pos" style="min-width:44px">${esc(p.round)}</span>` : ""}${p.stars ? `<span class="pos" style="min-width:26px">${p.stars}★</span>` : ""}<span class="grow">${esc(p.name)}${p.fresh ? `<span class="fresh"> *</span>` : ""}${p.note ? ` <span class="muted small">(${esc(p.note)})</span>` : ""}</span><span class="pos" style="text-align:right">${esc(p.pos || "")}</span></li>`).join("")}</ul>`;
+}
+
+// ---------- Router ----------
+let ui = { tab: {}, statCat: {}, edit: null };
+function route() { return location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent).filter(Boolean); }
+function go(path) { location.hash = "#/" + path.map(encodeURIComponent).join("/"); }
+window.addEventListener("hashchange", () => { ui.edit = null; render(); window.scrollTo(0, 0); });
+
+function render() {
+  const r = route();
+  const app = $("#app");
+  try {
+    if (r[0] === "settings") { setAccent(null); app.innerHTML = viewSettings(); }
+    else if (r[0] === "new") { setAccent(null); app.innerHTML = viewNewSave(); }
+    else if (r[0] === "s" && getSave(r[1])) {
+      const save = getSave(r[1]); setAccent(save);
+      if (r[2] === "edit") app.innerHTML = viewEditSave(save);
+      else if (r[2] === "new") app.innerHTML = viewNewSeason(save);
+      else if (r[2] && seasonOf(save, r[2])) {
+        const s = seasonOf(save, r[2]);
+        if (r[3] === "g") app.innerHTML = viewGame(save, s, r[4]);
+        else app.innerHTML = viewSeason(save, s);
+      } else app.innerHTML = viewSave(save);
+    } else { setAccent(null); app.innerHTML = viewHome(); }
+  } catch (e) {
+    app.innerHTML = `<div class="card"><h2>Something went wrong</h2><p class="muted">${esc(e.message)}</p><a class="btn ghost" href="#/">Back to saves</a></div>`;
+    console.error(e);
+  }
+  after();
+}
+
+// ---------- Views ----------
+function conflictBanner(id) {
+  const s = store.saves[id];
+  if (!s || !s.conflict) return "";
+  return `<div class="msg warn"><b>This save changed on GitHub and here.</b> Pick which copy to keep; the other is replaced.
+    <div class="actions"><button class="btn" data-act="keep-mine" data-id="${esc(id)}">Keep mine</button><button class="btn ghost" data-act="use-theirs" data-id="${esc(id)}">Use GitHub's</button></div></div>`;
+}
+
+function viewHome() {
+  const saves = saveList();
+  const cards = saves.map(save => {
+    const ss = sortedSeasons(save), last = ss[ss.length - 1];
+    const c = save.colors || {};
+    return `<a class="card tap" href="#/s/${encodeURIComponent(save.id)}" style="border-left:6px solid ${c.primary || "var(--sage)"}">
+      <div class="row between"><div class="grow"><div style="font-weight:700;font-size:17px">${esc(save.team)}</div>
+      <div class="muted small">${esc(save.title)} · ${ss.length} season${ss.length === 1 ? "" : "s"}</div></div>
+      ${last ? `<div style="text-align:right"><div style="font-weight:700">${esc(last.year)}</div><div class="muted small">${esc(recordLine(save, last) || "Not started")}</div></div>` : ""}</div>
+      ${store.saves[save.id].conflict ? `<div class="small" style="color:var(--warn);margin-top:6px">Needs a choice: changed in two places</div>` : ""}
+    </a>`;
+  }).join("");
+  return `<div class="top"><div><h1>Dynasty Log</h1><p class="sub">Madden and College Football saves</p></div><a class="icon-btn" href="#/settings" aria-label="Settings">⚙︎</a></div>
+    <div id="syncline">${syncLine()}</div>
+    ${cards || `<div class="card empty">No saves yet.<br>${ghOk() ? "Sync to load saves from GitHub, or start a new one." : "Set up sync to load your saves from GitHub, or start a new one."}</div>`}
+    <a class="btn ghost full" href="#/new">+ New save</a>`;
+}
+
+function viewSave(save) {
+  const ss = sortedSeasons(save).reverse();
+  const cfb = save.game === "cfb";
+  const c = save.colors || {};
+  const titles = ss.filter(s => (s.summary && s.summary.champion) && (s.summary.champion === save.team)).length;
+  const rows = ss.map(s => {
+    const r = records(save, s), sm = s.summary || {};
+    return `<tr class="link yr" data-go="${esc(s.year)}"><td>${esc(s.year)}</td><td>${esc(cfb ? r.overall : (r.regular + (r.playoff ? " (" + r.playoff + ")" : "")))}${r.left ? ` <span class="muted small">+${r.left}</span>` : ""}</td>
+      <td style="text-align:left;white-space:normal">${esc(sm.finish || (r.left ? "In progress" : ""))}</td><td style="text-align:left">${esc(sm.champion || "")}</td></tr>`;
+  }).join("");
+  return `<a class="back" href="#/">‹ Saves</a>
+    <div class="hero" style="background:${c.primary}"><div class="stripe" style="background:linear-gradient(90deg, ${c.secondary || c.primary} 0 30%, ${c.dark || "#000"} 30% 100%)"></div>
+      <div class="small" style="opacity:.85">${esc(save.title)}</div><div class="big">${esc(save.team)}</div>
+      <div class="small" style="opacity:.85">${ss.length} season${ss.length === 1 ? "" : "s"}${titles ? " · " + titles + " title" + (titles > 1 ? "s" : "") : ""}</div></div>
+    ${conflictBanner(save.id)}
+    <div id="syncline">${syncLine()}</div>
+    <div class="card"><div class="scroll"><table class="t"><thead><tr><th>Year</th><th>Record</th><th style="text-align:left">Finish</th><th style="text-align:left">Champion</th></tr></thead><tbody>${rows || `<tr><td colspan="4" class="muted">No seasons yet</td></tr>`}</tbody></table></div></div>
+    <div class="actions"><a class="btn" href="#/s/${encodeURIComponent(save.id)}/new">+ New season</a><a class="btn ghost" href="#/s/${encodeURIComponent(save.id)}/edit">Edit save</a></div>`;
+}
+
+function tabsFor(save) {
+  return save.game === "cfb"
+    ? [["games", "Games"], ["summary", "Summary"], ["stats", "Stats"], ["roster", "Roster"], ["transfers", "Transfers"], ["recruits", "Recruits"], ["leaving", "Drafted & left"], ["playoffs", "Playoffs"], ["top25", "Top 25"]]
+    : [["games", "Games"], ["summary", "Summary"], ["stats", "Stats"], ["roster", "Roster"], ["moves", "Free agency"], ["draft", "Draft"], ["playoffs", "Playoffs"]];
+}
+function viewSeason(save, s) {
+  const tabs = tabsFor(save);
+  const tab = ui.tab[save.id] && tabs.some(t => t[0] === ui.tab[save.id]) ? ui.tab[save.id] : "games";
+  const r = records(save, s);
+  const ss = sortedSeasons(save), i = ss.indexOf(s);
+  const prev = ss[i - 1], next = ss[i + 1];
+  const base = "#/s/" + encodeURIComponent(save.id) + "/";
+  return `<div class="top"><a class="back" href="${base.slice(0, -1)}">‹ ${esc(save.team)}</a>
+      <div>${prev ? `<a class="icon-btn" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" href="${base}${prev.year}" aria-label="Previous season">‹</a>` : ""}${next ? `<a class="icon-btn" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" href="${base}${next.year}" aria-label="Next season">›</a>` : ""}</div></div>
+    <div class="row between" style="margin-bottom:10px"><div><h1 style="margin:0">${esc(s.year)}</h1><div class="muted">${esc(recordLine(save, s) || "No games yet")}${r.overridden ? ` <span class="badge">set by hand</span>` : ""}</div></div>
+      <a class="btn" href="${base}${s.year}/g/new">+ Log game</a></div>
+    ${conflictBanner(save.id)}
+    <div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button class="fchip" role="tab" aria-pressed="${k === tab}" data-act="tab" data-tab="${k}">${l}</button>`).join("")}</div>
+    ${sectionView(save, s, tab)}`;
+}
+
+// ----- Season sections: view + text editor -----
+const EDITORS = {
+  roster: { label: "Roster", help: "One position per line: QB - Lawrence, Mullens. Blank line between offence, defence and specials. Mark a freshman with *, a note in brackets: Hunter (CB). Squad lists: PS - Ewers QB, Jackson HB · Vet PS - … · IR - …", get: s => P.rosterText(s.roster), set: (s, t) => { s.roster = P.parseRoster(t); } },
+  moves: { label: "Free agency", help: "In: then Out:, one player per line (Saunders DT (trade)). A line of — starts the next wave.", get: s => P.wavesText(s.moves), set: (s, t) => { s.moves = P.parseWaves(t); } },
+  draft: { label: "Draft", help: "One pick per line: 1st Hunter CB/WR · UDFA Pancol WR", get: s => P.draftText(s.draft), set: (s, t) => { s.draft = P.parseDraft(t); } },
+  transfers: { label: "Transfers", help: "#2 class, then Top 5: Ole Miss, Oregon, …, then In: and Out: lists. 4* Hankerson HB (#1 HB)", get: s => P.classText(s.transfers), set: (s, t) => { s.transfers = P.parseClass(t); } },
+  recruits: { label: "Recruits", help: "#3 class, Top 5: …, then one recruit per line: 5* Crespo QB (#1 nat)", get: s => P.classText(s.recruits), set: (s, t) => { s.recruits = P.parseClass(t); } },
+  drafted: { label: "Drafted", help: "One pick per line: 1st Nix QB", get: s => P.draftText(s.draft), set: (s, t) => { s.draft = P.parseDraft(t); } },
+  graduated: { label: "Graduated", help: "One player per line: Holden WR", get: s => P.listText(s.graduated), set: (s, t) => { s.graduated = P.parseList(t); } },
+  playoffs: { label: "Playoffs", help: "# Round name, then one game per line: AFC: (2) Patriots 17 - (7) Broncos 28. CFB bowls in brackets: (1) Oregon 34 - (8) Missouri 17 [Rose Bowl]", get: s => P.playoffsText(s.playoffs), set: (s, t) => { s.playoffs = P.parsePlayoffs(t); } },
+  top25: { label: "Top 25", help: "One team per line: 1 Georgia 16-1", get: s => P.top25Text(s.top25), set: (s, t) => { s.top25 = P.parseTop25(t); } },
+};
+function editorView(key, s) {
+  const e = EDITORS[key];
+  return `<div class="card"><h2>Edit ${esc(e.label.toLowerCase())}</h2><p class="note">${esc(e.help)}</p>
+    <textarea id="ed" spellcheck="false" autocapitalize="off" autocorrect="off">${esc(e.get(s))}</textarea>
+    <div class="actions"><button class="btn" data-act="ed-save" data-key="${key}">Save</button><button class="btn ghost" data-act="ed-cancel">Cancel</button></div></div>`;
+}
+const editBtn = key => `<button class="btn quiet" data-act="ed-open" data-key="${key}">Edit</button>`;
+
+function sectionView(save, s, tab) {
+  if (ui.edit && ui.edit !== "summary" && ui.edit !== "stats" && EDITORS[ui.edit]) return editorView(ui.edit, s);
+  switch (tab) {
+    case "games": return gamesView(save, s);
+    case "summary": return ui.edit === "summary" ? summaryEdit(save, s) : summaryView(save, s);
+    case "stats": return statsView(save, s);
+    case "roster": return rosterView(save, s);
+    case "moves": return movesView(s);
+    case "draft": return `<div class="card"><div class="row between"><h2>Draft</h2>${editBtn("draft")}</div>${peopleList(s.draft)}</div>`;
+    case "transfers": return classView("Transfers", s.transfers, "transfers");
+    case "recruits": return classView("Recruits", s.recruits, "recruits");
+    case "leaving": return `<div class="card"><div class="row between"><h2>Drafted</h2>${editBtn("drafted")}</div>${peopleList(s.draft)}</div>
+      <div class="card"><div class="row between"><h2>Graduated</h2>${editBtn("graduated")}</div>${peopleList(s.graduated)}</div>`;
+    case "playoffs": return playoffsView(save, s);
+    case "top25": return top25View(save, s);
+  }
+  return "";
+}
+
+function gamesView(save, s) {
+  const games = s.games || [];
+  if (!games.length) return `<div class="card empty">No games yet. Use + Log game after each one.</div>`;
+  const base = "#/s/" + encodeURIComponent(save.id) + "/" + s.year + "/g/";
+  let lastPost = false;
+  const rows = games.map((g, i) => {
+    if (g.bye) return `<div class="game bye" data-href="${base}${i}"><span class="wk">${g.week != null ? esc(g.week) : ""}</span><span class="grow">Bye week</span></div>`;
+    const post = P.isPost(g);
+    const head = post && !lastPost ? `<div class="small muted" style="padding:10px 0 2px;font-weight:700;text-transform:uppercase;letter-spacing:.5px">Post-season</div>` : "";
+    lastPost = post;
+    const venue = g.home === true ? "vs" : g.home === false ? "@" : "v";
+    const tags = [g.tag === "INT" ? "Intl" : g.tag, g.cfp ? "CFP" : ""].filter(Boolean).map(t => `<span class="tag">${esc(t)}</span> `).join("");
+    return `${head}<div class="game" data-href="${base}${i}">
+      <span class="wk">${g.week != null && !post ? esc(g.week) : ""}</span>
+      <span class="kit">${kitSvg(save, g.uni)}</span>
+      ${chip(g.opp)}
+      <span class="grow"><div class="gl1">${g.label ? esc(g.label) + " · " : ""}<span class="muted">${venue}</span> ${g.oppRank ? `<span class="muted small">#${g.oppRank}</span> ` : ""}${esc(g.opp)}</div>
+        <div class="muted small gl1">${tags}${esc(K.label(save.uniforms, g.uni))}</div></span>
+      <span class="res ${g.result || ""}">${esc(g.result || "")}</span>
+      <span class="score">${g.us != null && g.them != null ? g.us + "–" + g.them : ""}</span></div>`;
+  }).join("");
+  return `<div class="card">${rows}</div><p class="note">Tap a game to edit it.</p>`;
+}
+
+function summaryView(save, s) {
+  const sm = s.summary || {}, r = records(save, s), cfb = save.game === "cfb";
+  const line = (k, v) => v ? `<div class="row between" style="padding:6px 0;border-top:1px solid var(--line)"><span class="muted">${k}</span><span style="font-weight:600;text-align:right">${esc(v)}</span></div>` : "";
+  const awards = s.awards || [];
+  const groups = {};
+  awards.forEach(a => (groups[a.award] = groups[a.award] || []).push(a));
+  return `<div class="card"><div class="row between"><h2>Season</h2><button class="btn quiet" data-act="sum-open">Edit</button></div>
+    ${line("Record", r.overall)}${cfb ? line("Regular season", r.regular) + line("Conference", r.conf) + line("CFB Playoff", r.playoff) : line("Playoffs", r.playoff)}
+    ${line("Finish", sm.finish)}${line(cfb ? "National champion" : "Super Bowl winner", sm.champion)}${line("Runner-up", sm.runnerUp)}
+    ${(sm.highlights || []).length ? `<h3>Highlights</h3><ul class="people">${sm.highlights.map(h => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}
+    ${Object.keys(groups).map(k => `<h3>${esc(k)}</h3>${peopleList(groups[k])}`).join("")}
+    ${r.overridden ? `<p class="note">The record is set by hand for this season. Clear it in Edit to count it from the games.</p>` : ""}</div>`;
+}
+function summaryEdit(save, s) {
+  const sm = s.summary || {}, o = sm.record || {}, cfb = save.game === "cfb";
+  const awardsText = Object.entries((s.awards || []).reduce((a, x) => ((a[x.award] = a[x.award] || []).push(P.personText(x)), a), {})).map(([k, v]) => k + ": " + v.join(", ")).join("\n");
+  const r = records(save, Object.assign({}, s, { summary: {} }));
+  return `<div class="card"><h2>Edit season</h2>
+    <label class="f"><span>Year</span><input id="sm-year" inputmode="numeric" value="${esc(s.year)}"></label>
+    <label class="f"><span>Finish</span><input id="sm-finish" value="${esc(sm.finish || "")}" placeholder="${cfb ? "Lost National Championship" : "Lost Divisional"}"></label>
+    <div class="two"><label class="f"><span>${cfb ? "Champion" : "SB winner"}</span><input id="sm-champ" value="${esc(sm.champion || "")}"></label>
+    <label class="f"><span>Runner-up</span><input id="sm-runner" value="${esc(sm.runnerUp || "")}"></label></div>
+    <label class="f"><span>Highlights (one per line)</span><textarea id="sm-hl" style="min-height:90px">${esc((sm.highlights || []).join("\n"))}</textarea></label>
+    <label class="f"><span>Awards (Pro Bowl: Lawrence QB, Oluokun LB)</span><textarea id="sm-aw" style="min-height:90px">${esc(awardsText)}</textarea></label>
+    <h3>Record by hand</h3><p class="note">Leave blank to count from games (now ${esc([r.overall, r.regular, r.conf, r.playoff].map(x => x || "–").join(" / "))}).</p>
+    <div class="two"><label class="f"><span>Overall</span><input id="sm-o" value="${esc(o.overall || "")}" placeholder="12-5"></label>
+    <label class="f"><span>Regular season</span><input id="sm-r" value="${esc(o.regular || "")}"></label>
+    <label class="f"><span>Conference</span><input id="sm-c" value="${esc(o.conf || "")}"></label>
+    <label class="f"><span>Playoffs</span><input id="sm-p" value="${esc(o.playoff || "")}"></label></div>
+    <div class="actions"><button class="btn" data-act="sum-save">Save</button><button class="btn ghost" data-act="ed-cancel">Cancel</button><button class="btn danger" data-act="season-del">Delete season</button></div></div>`;
+}
+
+// ----- Stats with corrections -----
+const surname = n => String(n || "").replace(/^[A-Z]\.\s?/, "").replace(/\s+(Jr\.?|Sr\.?|II|III|IV)$/i, "").toLowerCase().trim();
+function matchRow(rows, c) {
+  const hits = rows.filter(r => surname(r.name) === surname(c.name));
+  if (hits.length <= 1) return hits[0];
+  return hits.find(r => r.pos === c.pos) || hits[0];
+}
+// A table can exist only through corrections (e.g. Hunter's defence when no defence screen was imported).
+function tableOf(s, cat) {
+  if (s.stats[cat]) return s.stats[cat];
+  const cols = [];
+  (s.corrections || []).forEach(c => { if (c.table === cat && !cols.includes(c.stat)) cols.push(c.stat); });
+  return { columns: cols, rows: [], virtual: true };
+}
+const statCats = s => Object.keys(s.stats || {}).concat((s.corrections || []).map(c => c.table)).filter((c, i, a) => a.indexOf(c) === i);
+function applied(s, cat) {
+  const t = tableOf(s, cat);
+  const fixes = (s.corrections || []).filter(c => c.table === cat);
+  // A correction for a column the screen didn't show (e.g. FF, cut off) adds that column.
+  const columns = t.columns.concat(fixes.map(c => c.stat).filter((c, i, a) => !t.columns.includes(c) && a.indexOf(c) === i));
+  const rows = t.rows.map(r => ({ name: r.name, pos: r.pos, v: columns.map((c, i) => i < r.v.length ? r.v[i] : 0), fix: {} }));
+  fixes.forEach(c => {
+    const col = columns.indexOf(c.stat);
+    let row = matchRow(rows, c);
+    if (!row) { row = { name: c.name, pos: c.pos || "", v: columns.map(() => 0), fix: {}, added: true }; rows.push(row); }
+    const before = +row.v[col] || 0;
+    row.v[col] = c.op === "add" ? Math.round((before + c.value) * 10) / 10 : c.value;
+    row.fix[col] = (row.fix[col] ? row.fix[col] + "; " : "") + (c.op === "add" ? (c.value > 0 ? "+" : "") + c.value : "set to " + c.value) + (c.reason ? " (" + c.reason + ")" : "") + (c.op === "add" ? ", game had " + before : "");
+  });
+  return { columns, rows };
+}
+function statsView(save, s) {
+  s.stats = s.stats || {};
+  const cats = statCats(s);
+  if (ui.edit === "stats") return statsEdit(save, s);
+  if (ui.edit === "fix") return fixEdit(save, s);
+  if (!cats.length) return `<div class="card empty">No stats yet. Send screenshots of the stats screens to Claude, or add a table here.<div class="actions" style="justify-content:center"><button class="btn ghost" data-act="stat-new">+ Add a table</button></div></div>`;
+  const cat = cats.includes(ui.statCat[save.id]) ? ui.statCat[save.id] : cats[0];
+  const t = applied(s, cat);
+  const fixes = (s.corrections || []).filter(c => c.table === cat);
+  const head = `<tr><th>Player</th>${t.columns.map(c => `<th>${esc(c)}</th>`).join("")}</tr>`;
+  const body = t.rows.map(r => `<tr><td>${esc(r.name)} <span class="muted small">${esc(r.pos)}</span></td>${r.v.map((v, i) => r.fix[i] ? `<td class="fix" title="${esc(r.fix[i])}" data-act="fixinfo" data-info="${esc(r.name + " " + t.columns[i] + ": " + r.fix[i])}">${esc(v)}</td>` : `<td>${esc(v)}</td>`).join("")}</tr>`).join("");
+  return `<div class="tabs">${cats.map(c => `<button class="fchip" aria-pressed="${c === cat}" data-act="statcat" data-cat="${esc(c)}">${esc(c[0].toUpperCase() + c.slice(1))}</button>`).join("")}<button class="fchip" data-act="stat-new">+ Table</button></div>
+    <div class="card"><div class="scroll"><table class="t"><thead>${head}</thead><tbody>${body}</tbody></table></div>
+    ${tableOf(s, cat).virtual ? `<p class="note">No ${esc(cat)} screen imported yet: these rows come from your corrections.</p>` : ""}
+    ${tableOf(s, cat).partial ? `<p class="note">Only part of this table was imported. Send the rest of the screens to fill it in.</p>` : ""}
+    <div class="actions"><button class="btn quiet" data-act="stat-edit">Edit table</button></div></div>
+    <div class="card"><div class="row between"><h2>Corrections</h2><button class="btn quiet" data-act="fix-new">+ Add</button></div>
+    <p class="note">Fixes for stats the game got wrong. They stay when the table is imported again. Corrected cells are marked •.</p>
+    ${fixes.length ? `<ul class="people">${fixes.map(c => { const i = s.corrections.indexOf(c); return `<li><span class="grow"><b>${esc(c.name)}</b> ${esc(c.stat)} ${c.op === "add" ? (c.value > 0 ? "+" : "") + esc(c.value) : "= " + esc(c.value)}<div class="muted small">${esc(c.reason || "")}</div></span><button class="btn quiet" data-act="fix-del" data-i="${i}" aria-label="Remove">✕</button></li>`; }).join("")}</ul>` : `<p class="muted small">None for this table.</p>`}</div>`;
+}
+function statsEdit(save, s) {
+  const cat = ui.statCat[save.id] && statCats(s).includes(ui.statCat[save.id]) ? ui.statCat[save.id] : null;
+  const t = cat ? tableOf(s, cat) : { columns: [], rows: [] };
+  const text = t.columns.length ? ["NAME POS " + t.columns.join(" ")].concat(t.rows.map(r => r.name + " " + r.pos + " " + r.v.join(" "))).join("\n") : "NAME POS YDS TD";
+  return `<div class="card"><h2>${cat ? "Edit " + esc(cat) : "New table"}</h2>
+    <label class="f"><span>Table name</span><input id="st-name" value="${esc(cat || "")}" placeholder="passing, rushing, defense…" autocapitalize="off"></label>
+    <p class="note">First line: NAME POS then the column names. Then one player per line: T.Lawrence QB 4540 403 … Column names with spaces use _ (INT_YDS).</p>
+    <textarea id="st-text" spellcheck="false" autocapitalize="off" autocorrect="off">${esc(text.replace(/(^NAME POS .*)/, m => m.split(" ").slice(0, 2).concat(t.columns.map(c => c.replace(/ /g, "_"))).join(" ")))}</textarea>
+    <label class="f row" style="margin-top:10px"><input type="checkbox" id="st-partial" style="width:auto;min-height:0" ${t.partial ? "checked" : ""}> <span style="margin:0">Only part of the table</span></label>
+    <div class="actions"><button class="btn" data-act="stat-save" data-old="${esc(cat || "")}">Save</button><button class="btn ghost" data-act="ed-cancel">Cancel</button>${cat && s.stats[cat] ? `<button class="btn danger" data-act="stat-del" data-cat="${esc(cat)}">Delete table</button>` : ""}</div></div>`;
+}
+function parseStatText(text) {
+  const ls = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  if (!ls.length) throw new Error("The table is empty");
+  const columns = ls[0].split(/\s+/).slice(2).map(c => c.replace(/_/g, " "));
+  if (!columns.length) throw new Error("The first line needs NAME POS and at least one column");
+  const rows = ls.slice(1).map((l, n) => {
+    const w = l.split(/\s+/);
+    if (w.length < columns.length + 2) throw new Error("Line " + (n + 2) + " has too few values");
+    const v = w.splice(w.length - columns.length).map(x => (isNaN(+x) ? x : +x));
+    const pos = w.pop();
+    return { name: w.join(" "), pos, v };
+  });
+  return { columns, rows };
+}
+function fixEdit(save, s) {
+  const cat = ui.statCat[save.id] && statCats(s).includes(ui.statCat[save.id]) ? ui.statCat[save.id] : statCats(s)[0];
+  const t = tableOf(s, cat);
+  const isSack = t.columns.includes("SACK");
+  return `<div class="card"><h2>Add a correction · ${esc(cat)}</h2>
+    <label class="f"><span>Player</span><input id="fx-name" list="fx-players" placeholder="Hunter" autocapitalize="words"><datalist id="fx-players">${t.rows.map(r => `<option value="${esc(r.name)}">`).join("")}</datalist></label>
+    <div class="two"><label class="f"><span>Position</span><input id="fx-pos" placeholder="CB" autocapitalize="characters"></label>
+    <label class="f"><span>Stat</span><select id="fx-stat">${t.columns.map(c => `<option${isSack && c === "SACK" ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label></div>
+    <div class="seg" style="margin-bottom:12px"><button data-act="fx-op" data-op="add" aria-pressed="true">Add / subtract</button><button data-act="fx-op" data-op="set" aria-pressed="false">Set to</button></div>
+    <label class="f"><span>Value (use − for minus sacks)</span><input id="fx-val" inputmode="decimal" placeholder="-1"></label>
+    <label class="f"><span>Reason</span><input id="fx-reason" placeholder="Sacks the game credited wrongly"></label>
+    <div class="actions"><button class="btn" data-act="fix-save" data-cat="${esc(cat)}">Add correction</button><button class="btn ghost" data-act="ed-cancel">Cancel</button></div></div>`;
+}
+
+function rosterView(save, s) {
+  const r = s.roster;
+  if (!r || !(r.units || []).length) return `<div class="card empty">No depth chart yet.<div class="actions" style="justify-content:center">${editBtn("roster")}</div></div>`;
+  const names = ["Offence", "Defence", "Special teams"];
+  const unit = (u, i) => `<h3>${names[i] || "Unit " + (i + 1)}</h3><div class="depth">${u.map(row => `<div class="slot">${esc(row.slot)}</div><div>${row.players.map(p => esc(p.name) + (p.fresh ? `<span class="fresh">*</span>` : "") + (p.note ? ` <span class="muted small">(${esc(p.note)})</span>` : "")).join(", ")}</div>`).join("")}</div>`;
+  const list = (title, l) => l && l.length ? `<h3>${title}</h3><div class="small">${l.map(p => esc(p.name) + (p.pos ? ` <span class="muted">${esc(p.pos)}</span>` : "")).join(", ")}</div>` : "";
+  return `<div class="card"><div class="row between"><h2>Depth chart</h2>${editBtn("roster")}</div>
+    ${r.units.map(unit).join("")}${list("Practice squad", r.ps)}${list("Veteran practice squad", r.vetPs)}${list("Injured reserve", r.ir)}
+    ${save.game === "cfb" ? `<p class="note">* freshman</p>` : ""}</div>`;
+}
+function movesView(s) {
+  const m = s.moves || { in: [], out: [] };
+  const side = (title, waves) => `<h3>${title}</h3>${(waves || []).length ? waves.map((w, i) => `${waves.length > 1 ? `<div class="small muted" style="margin:8px 0 2px">Wave ${i + 1}</div>` : ""}${peopleList(w)}`).join("") : `<p class="muted small">None yet.</p>`}`;
+  return `<div class="card"><div class="row between"><h2>Free agency</h2>${editBtn("moves")}</div>${side("Signed", m.in)}${side("Left", m.out)}</div>`;
+}
+function classView(title, c, key) {
+  c = c || {};
+  const flat = c.in || c.list ? null : null;
+  return `<div class="card"><div class="row between"><h2>${title}</h2>${editBtn(key)}</div>
+    ${c.rank ? `<div style="font-size:22px;font-weight:800">#${esc(c.rank)} class</div>` : ""}
+    ${(c.top5 || []).length ? `<p class="muted small">Top 5: ${esc(c.top5.join(", "))}</p>` : ""}
+    ${c.in ? `<h3>In</h3>${peopleList(c.in)}` : ""}${c.out ? `<h3>Out</h3>${peopleList(c.out)}` : ""}
+    ${c.list ? peopleList(c.list) : ""}${!c.in && !c.list && !c.rank ? `<p class="muted small">None yet.</p>` : ""}</div>`;
+}
+function playoffsView(save, s) {
+  const p = s.playoffs;
+  const rounds = (p && p.rounds) || [];
+  const us = n => n === save.team;
+  return `<div class="card bracket"><div class="row between"><h2>${save.game === "cfb" ? "CFB Playoff" : "Playoffs"}</h2>${editBtn("playoffs")}</div>
+    ${rounds.length ? rounds.map(r => `<div class="rd"><h3>${esc(r.name)}</h3>${r.games.map(g => {
+      const aw = g.as > g.bs, bw = g.bs > g.as;
+      const side = (n, seed, sc, w) => `<span class="${w ? "won" : ""}">${seed ? `<span class="muted small">${seed}</span> ` : ""}<span class="${us(n) ? "us" : ""}">${esc(n)}</span> ${esc(sc)}</span>`;
+      return `<div class="bg">${g.conf ? `<span class="muted small" style="width:30px">${esc(g.conf)}</span>` : ""}<span class="grow">${side(g.a, g.seedA, g.as, aw)} <span class="muted">–</span> ${side(g.b, g.seedB, g.bs, bw)}</span>${g.bowl ? `<span class="muted small">${esc(g.bowl)}</span>` : ""}</div>`;
+    }).join("")}</div>`).join("") : `<p class="muted small">No bracket yet. Send a screenshot of the bracket, or add it by hand.</p>`}</div>`;
+}
+function top25View(save, s) {
+  const t = s.top25 || [];
+  return `<div class="card"><div class="row between"><h2>Final Top 25</h2>${editBtn("top25")}</div>
+    ${t.length ? `<ul class="people">${t.map(x => `<li><span class="pos" style="min-width:26px">${x.rank}</span>${chip(x.team)}<span class="grow ${x.team === save.team ? "us" : ""}">${esc(x.team)}</span><span class="muted small">${esc(x.record)}</span></li>`).join("")}</ul>` : `<p class="muted small">No rankings yet.</p>`}</div>`;
+}
+
+// ----- Game form -----
+let draft = null; // the game being edited
+function pastKits(save) {
+  const seen = {};
+  save.seasons.forEach(s => (s.games || []).forEach(g => { if (g.uni) { const k = JSON.stringify(g.uni); seen[k] = seen[k] || { uni: g.uni, n: 0 }; seen[k].n++; } }));
+  return Object.values(seen).sort((a, b) => b.n - a.n).slice(0, 12).map(x => x.uni);
+}
+function viewGame(save, s, idx) {
+  const isNew = idx === "new";
+  const g0 = isNew ? null : (s.games || [])[+idx];
+  if (!isNew && !g0) return `<a class="back" href="#/s/${encodeURIComponent(save.id)}/${s.year}">‹ ${esc(s.year)}</a><div class="card">That game isn't there any more.</div>`;
+  if (!draft || draft.key !== save.id + "/" + s.year + "/" + idx) {
+    const games = (s.games || []).filter(g => !g.bye);
+    const lastWeek = (s.games || []).reduce((m, g) => g.week != null && g.week > m ? g.week : m, save.game === "cfb" ? -1 : 0);
+    draft = { key: save.id + "/" + s.year + "/" + idx, g: g0 ? clone(g0) : { week: lastWeek + 1, home: true, uni: games.length ? clone(games[games.length - 1].uni || { h: save.uniforms.helmet }) : { h: save.uniforms.helmet } } };
+  }
+  const g = draft.g, cfg = save.uniforms, cfb = save.game === "cfb";
+  const tags = cfb ? ["Thu", "Fri", "INT"] : ["MNF", "TNF", "SNF", "INT", "WC", "DIV", "CONF", "SB"];
+  const teamNames = T.names(save.game);
+  const part = (k) => `<div style="margin:0 0 10px"><div class="small muted" style="font-weight:600;margin-bottom:4px">${K.PART_NAMES[k][0].toUpperCase() + K.PART_NAMES[k].slice(1)}</div>
+    <div class="chips">${K.options(cfg, k).map(o => `<button class="fchip" data-act="kit-part" data-part="${k}" data-v="${esc(o)}" aria-pressed="${g.uni && g.uni[k] === o && !g.uni.special}"><span class="sw" style="background:${k === "h" ? K.hex(cfg, cfg.helmets[o].base) : K.hex(cfg, o)}${k === "h" ? `;box-shadow:inset -5px 0 0 ${K.hex(cfg, cfg.helmets[o].accent)}` : ""}"></span>${esc(o)}</button>`).join("")}</div></div>`;
+  const back = "#/s/" + encodeURIComponent(save.id) + "/" + s.year;
+  if (g.bye) return `<a class="back" href="${back}">‹ ${esc(s.year)}</a><div class="card"><h2>Bye week</h2>
+    <label class="f"><span>Week</span><input id="g-week" inputmode="numeric" value="${esc(g.week != null ? g.week : "")}"></label>
+    <div class="actions"><button class="btn" data-act="g-save">Save</button><button class="btn danger" data-act="g-del">Delete</button></div></div>`;
+  return `<a class="back" href="${back}">‹ ${esc(s.year)}</a>
+    <h1 style="margin-bottom:10px">${isNew ? "Log game" : "Edit game"}</h1>
+    <div class="card">
+      <div class="two"><label class="f"><span>Week</span><input id="g-week" inputmode="numeric" value="${esc(g.week != null ? g.week : "")}"></label>
+      <label class="f"><span>${cfb ? "Opp. rank" : "Kick-off"}</span>${cfb ? `<input id="g-rank" inputmode="numeric" value="${esc(g.oppRank || "")}" placeholder="#">` : `<input id="g-kick" value="${esc(g.kick || "")}" placeholder="1:00pm">`}</label></div>
+      <label class="f"><span>Opponent</span><input id="g-opp" list="teams" value="${esc(g.opp || "")}" autocomplete="off" autocapitalize="words"><datalist id="teams">${teamNames.map(n => `<option value="${esc(n)}">`).join("")}</datalist></label>
+      <div class="seg" style="margin-bottom:12px">${[["true", "Home"], ["false", "Away"], ["null", "Neutral"]].map(([v, l]) => `<button data-act="g-home" data-v="${v}" aria-pressed="${String(g.home === undefined ? true : g.home) === v}">${l}</button>`).join("")}</div>
+      <div class="seg" style="margin-bottom:12px">${["W", "L", "T", ""].map(v => `<button data-act="g-res" data-v="${v}" aria-pressed="${(g.result || "") === v}">${v || "Not played"}</button>`).join("")}</div>
+      <div class="two"><label class="f"><span>${esc(save.team)}</span><input id="g-us" inputmode="numeric" value="${esc(g.us != null ? g.us : "")}"></label>
+      <label class="f"><span>Opponent</span><input id="g-them" inputmode="numeric" value="${esc(g.them != null ? g.them : "")}"></label></div>
+      <div class="small muted" style="font-weight:600;margin-bottom:4px">Tags</div>
+      <div class="chips" style="margin-bottom:12px">${tags.map(t => `<button class="fchip" data-act="g-tag" data-v="${t}" aria-pressed="${cfb ? (t === "INT" ? g.tag === "INT" : g.day === t) : g.tag === t}">${t === "INT" ? "International" : t}</button>`).join("")}
+        ${cfb ? `<button class="fchip" data-act="g-conf" aria-pressed="${!!g.conf}">Conference</button><button class="fchip" data-act="g-cfp" aria-pressed="${!!g.cfp}">CFB Playoff</button>` : ""}</div>
+      ${cfb ? `<div class="two"><label class="f"><span>Kick-off</span><input id="g-kick" value="${esc(g.kick || "")}" placeholder="3:30pm"></label>
+        <label class="f"><span>Post-season label</span><input id="g-label" value="${esc(g.label || "")}" placeholder="Rose Bowl" list="labels"><datalist id="labels"><option value="Conf Champ"><option value="First Round"><option value="Rose Bowl"><option value="Orange Bowl"><option value="Sugar Bowl"><option value="Cotton Bowl"><option value="Peach Bowl"><option value="Fiesta Bowl"><option value="Citrus Bowl"><option value="Nat Champ"></datalist></label></div>` : ""}
+    </div>
+    <div class="card"><h2>Uniform</h2>
+      <div class="kitrow"><div class="kitbig${cfg.sideView ? " wide" : ""}">${kitSvg(save, g.uni, "", true)}</div><div class="grow"><div style="font-weight:700">${esc(K.label(cfg, g.uni) || "Pick a uniform")}</div>
+        <p class="note">${cfg.order.map(k => K.PART_NAMES[k]).join("-")}${cfg.order.includes("h") ? "" : ", " + esc(cfg.helmet).toLowerCase() + " helmet unless noted"}</p></div></div>
+      ${pastKits(save).length ? `<h3>Worn before</h3><div class="kits">${pastKits(save).map((u, i) => `<button class="kitpick" data-act="kit-past" data-i="${i}" aria-pressed="${JSON.stringify(u) === JSON.stringify(g.uni)}">${kitSvg(save, u)}${esc(K.label(cfg, u))}</button>`).join("")}</div>` : ""}
+      ${(cfg.specials || []).length ? `<h3>Special kits</h3><div class="chips">${cfg.specials.map(sp => `<button class="fchip" data-act="kit-special" data-id="${esc(sp.id)}" aria-pressed="${g.uni && g.uni.special === sp.id}">${esc(sp.name)}</button>`).join("")}</div>` : ""}
+      <h3>Build</h3>${["h", "j", "p", "s"].map(part).join("")}
+      <p class="note">New colours or helmets: Edit save › Uniform colours.</p>
+    </div>
+    <div class="actions"><button class="btn" data-act="g-save">Save game</button><a class="btn ghost" href="${back}">Cancel</a>${isNew ? `<button class="btn quiet" data-act="g-bye">Add a bye week instead</button>` : `<button class="btn danger" data-act="g-del">Delete</button>`}</div>`;
+}
+function readGameForm() {
+  const g = draft.g, v = id => { const el = document.getElementById(id); return el ? el.value.trim() : undefined; };
+  const num = x => (x === "" || x == null || isNaN(+x) ? undefined : +x);
+  const set = (k, val) => { if (val === undefined || val === "") delete g[k]; else g[k] = val; };
+  set("week", num(v("g-week")));
+  if (g.bye) return;
+  if (v("g-opp") !== undefined) set("opp", v("g-opp"));
+  if (v("g-us") !== undefined) set("us", num(v("g-us")));
+  if (v("g-them") !== undefined) set("them", num(v("g-them")));
+  if (v("g-kick") !== undefined) set("kick", v("g-kick"));
+  if (v("g-rank") !== undefined) set("oppRank", num(v("g-rank")));
+  if (v("g-label") !== undefined) set("label", v("g-label"));
+}
+
+// ----- New save / edit save / new season -----
+function viewNewSave() {
+  return `<a class="back" href="#/">‹ Saves</a><h1>New save</h1><div class="card">
+    <div class="seg" style="margin-bottom:12px"><button data-act="ns-game" data-v="madden" aria-pressed="true">Madden</button><button data-act="ns-game" data-v="cfb" aria-pressed="false">College Football</button></div>
+    <label class="f"><span>Game title</span><input id="ns-title" placeholder="Madden 27"></label>
+    <label class="f"><span>Team</span><input id="ns-team" list="teams" placeholder="Jaguars" autocapitalize="words"><datalist id="teams">${T.names("madden").concat(T.names("cfb")).map(n => `<option value="${esc(n)}">`).join("")}</datalist></label>
+    <label class="f"><span>First season (year)</span><input id="ns-year" inputmode="numeric" value="${new Date().getFullYear()}"></label>
+    <p class="note">Team colours come from the team list; change them and the uniform colours after under Edit save.</p>
+    <div class="actions"><button class="btn" data-act="ns-save">Create save</button></div></div>`;
+}
+function viewEditSave(save) {
+  const c = save.colors || {}, cfg = save.uniforms;
+  const back = "#/s/" + encodeURIComponent(save.id);
+  return `<a class="back" href="${back}">‹ ${esc(save.team)}</a><h1>Edit save</h1>
+    <div class="card"><label class="f"><span>Game title</span><input id="es-title" value="${esc(save.title)}"></label>
+    <label class="f"><span>Team</span><input id="es-team" value="${esc(save.team)}"></label>
+    <div class="three"><label class="f"><span>Main</span><input type="color" id="es-c1" value="${esc(c.primary || "#56735A")}"></label>
+    <label class="f"><span>Second</span><input type="color" id="es-c2" value="${esc(c.secondary || "#C8A24A")}"></label>
+    <label class="f"><span>Dark</span><input type="color" id="es-c3" value="${esc(c.dark || "#141414")}"></label></div>
+    <label class="f"><span>Uniform shorthand order</span><select id="es-order">${[["j,p,s", "jersey-pants-socks (helmet noted)"], ["h,j,p", "helmet-jersey-pants"], ["h,j,p,s", "helmet-jersey-pants-socks"], ["j,p", "jersey-pants"]].map(([v, l]) => `<option value="${v}"${cfg.order.join(",") === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>
+    <label class="f"><span>Usual helmet</span><select id="es-helmet">${Object.keys(cfg.helmets).map(h => `<option${h === cfg.helmet ? " selected" : ""}>${esc(h)}</option>`).join("")}</select></label>
+    <div class="actions"><button class="btn" data-act="es-save">Save</button></div></div>
+    <div class="card"><h2>Uniform colours</h2>
+      <div class="chips" style="margin-bottom:10px">${Object.keys(cfg.palette).filter(k => !K.entry(cfg, k).hidden).map(k => `<span class="fchip"><span class="sw" style="background:${K.hex(cfg, k)}"></span>${esc(k)}</span>`).join("")}</div>
+      <div class="two"><label class="f"><span>New colour name</span><input id="pc-name" placeholder="Silver"></label><label class="f"><span>Colour</span><input type="color" id="pc-hex" value="#C0C0C0"></label></div>
+      <button class="btn ghost" data-act="pc-add">+ Add colour</button>
+      <h3>Helmets</h3>
+      <div class="chips" style="margin-bottom:10px">${Object.keys(cfg.helmets).map(k => `<span class="fchip"><span class="sw" style="background:${K.hex(cfg, cfg.helmets[k].base)};box-shadow:inset -5px 0 0 ${K.hex(cfg, cfg.helmets[k].accent)}"></span>${esc(k)}</span>`).join("")}</div>
+      <label class="f"><span>New helmet name</span><input id="hc-name" placeholder="Silver/Green"></label>
+      <div class="three"><label class="f"><span>Base</span><select id="hc-base">${Object.keys(cfg.palette).map(k => `<option>${esc(k)}</option>`).join("")}</select></label>
+      <label class="f"><span>Wing / logo</span><select id="hc-acc">${Object.keys(cfg.palette).map(k => `<option>${esc(k)}</option>`).join("")}</select></label>
+      <label class="f"><span>Style</span><select id="hc-logo"><option value="mark">Logo</option><option value="wings">Wings</option><option value="O">Big O</option><option value="plain">Plain</option></select></label></div>
+      <button class="btn ghost" data-act="hc-add">+ Add helmet</button></div>
+    <div class="card"><h2>Delete save</h2><p class="note">Removes it from this phone. On GitHub, delete <code>data/${esc(save.id)}.json</code> too, or the next sync brings it back.</p><button class="btn danger" data-act="save-del">Delete from this phone</button></div>`;
+}
+function viewNewSeason(save) {
+  const ss = sortedSeasons(save), last = ss[ss.length - 1];
+  return `<a class="back" href="#/s/${encodeURIComponent(save.id)}">‹ ${esc(save.team)}</a><h1>New season</h1><div class="card">
+    <label class="f"><span>Year</span><input id="nn-year" inputmode="numeric" value="${last ? last.year + 1 : new Date().getFullYear()}"></label>
+    ${last && last.roster ? `<label class="f row"><input type="checkbox" id="nn-roster" checked style="width:auto;min-height:0"> <span style="margin:0">Start from ${last.year}'s depth chart</span></label>` : ""}
+    <div class="actions"><button class="btn" data-act="nn-save">Create season</button></div></div>`;
+}
+
+function viewSettings() {
+  const st = store.settings;
+  return `<a class="back" href="#/">‹ Saves</a><h1>Settings</h1>
+    <div class="card"><h2>GitHub sync</h2>
+      <p class="note">Your saves live as files in a private GitHub repo, so Claude can add stats from screenshots and you can edit here. Use a fine-grained token with <b>Contents: read and write</b> on that one repo. It's kept only on this phone.</p>
+      <label class="f"><span>Token</span><input id="st-token" type="password" value="${esc(st.token)}" autocomplete="off" autocapitalize="off" placeholder="github_pat_…"></label>
+      <label class="f"><span>Repo</span><input id="st-repo" value="${esc(st.repo)}" autocapitalize="off" autocorrect="off"></label>
+      <div class="two"><label class="f"><span>Branch</span><input id="st-branch" value="${esc(st.branch)}" autocapitalize="off"></label>
+      <label class="f"><span>Folder</span><input id="st-path" value="${esc(st.path)}" autocapitalize="off"></label></div>
+      <div class="actions"><button class="btn" data-act="st-save">Save and sync</button></div>
+      <div id="syncline">${syncLine()}</div></div>
+    <div class="card"><h2>Backup</h2>
+      <p class="note">A copy of every save as text, for safe keeping outside GitHub.</p>
+      <div class="actions"><button class="btn ghost" data-act="bk-copy">Copy backup</button><button class="btn ghost" data-act="bk-show">Restore a backup</button></div>
+      <div id="bk-area" class="hidden" style="margin-top:10px"><textarea id="bk-text" placeholder="Paste a backup here"></textarea><div class="actions"><button class="btn" data-act="bk-restore">Restore</button></div></div></div>
+    <p class="note" style="text-align:center">Dynasty Log · data stays in your repo and on this phone</p>`;
+}
+
+// ---------- Actions ----------
+function cur() { const r = route(); const save = getSave(r[1]); return { r, save, s: save && r[2] ? seasonOf(save, r[2]) : null }; }
+function after() {
+  document.querySelectorAll("[data-go]").forEach(el => el.onclick = () => go(["s", route()[1], el.dataset.go]));
+  document.querySelectorAll("[data-href]").forEach(el => el.onclick = () => { location.hash = el.dataset.href; });
+}
+document.addEventListener("click", async e => {
+  const el = e.target.closest("[data-act]");
+  if (!el) return;
+  const a = el.dataset.act, { r, save, s } = cur();
+  const done = (msg) => { changed(save.id); if (msg) toast(msg); render(); };
+  switch (a) {
+    case "sync": sync(); break;
+    case "keep-mine": resolve(el.dataset.id, true); break;
+    case "use-theirs": resolve(el.dataset.id, false); break;
+    case "tab": ui.tab[save.id] = el.dataset.tab; ui.edit = null; render(); break;
+    case "statcat": ui.statCat[save.id] = el.dataset.cat; render(); break;
+    case "fixinfo": toast(el.dataset.info); break;
+    case "ed-open": ui.edit = el.dataset.key; render(); break;
+    case "ed-cancel": ui.edit = null; render(); break;
+    case "ed-save": {
+      try { EDITORS[el.dataset.key].set(s, $("#ed").value); } catch (err) { toast(err.message); break; }
+      ui.edit = null; done("Saved"); break;
+    }
+    case "sum-open": ui.edit = "summary"; render(); break;
+    case "sum-save": {
+      const val = id => $(id).value.trim();
+      const year = +val("#sm-year");
+      if (!year) { toast("Enter a year"); break; }
+      if (year !== s.year && seasonOf(save, year)) { toast(year + " already exists"); break; }
+      s.year = year;
+      const sm = s.summary = s.summary || {};
+      const setv = (k, v) => { if (v) sm[k] = v; else delete sm[k]; };
+      setv("finish", val("#sm-finish")); setv("champion", val("#sm-champ")); setv("runnerUp", val("#sm-runner"));
+      const hl = val("#sm-hl").split("\n").map(x => x.trim()).filter(Boolean); if (hl.length) sm.highlights = hl; else delete sm.highlights;
+      const rec = {}; [["overall", "#sm-o"], ["regular", "#sm-r"], ["conf", "#sm-c"], ["playoff", "#sm-p"]].forEach(([k, id]) => { if (val(id)) rec[k] = val(id); });
+      if (Object.keys(rec).length) sm.record = rec; else delete sm.record;
+      s.awards = [];
+      val("#sm-aw").split("\n").forEach(l => { const m = l.match(/^([^:]+):(.*)$/); if (m) m[2].split(",").map(x => x.trim()).filter(Boolean).forEach(p => s.awards.push(Object.assign({ award: m[1].trim() }, P.parsePerson(p)))); });
+      if (!s.awards.length) delete s.awards;
+      ui.edit = null; changed(save.id); toast("Saved"); go(["s", save.id, String(year)]); render(); break;
+    }
+    case "season-del":
+      if (!confirm("Delete " + s.year + " and everything in it?")) break;
+      save.seasons.splice(save.seasons.indexOf(s), 1); changed(save.id); go(["s", save.id]); break;
+    case "stat-new": ui.statCat[save.id] = null; ui.edit = "stats"; render(); break;
+    case "stat-edit": ui.edit = "stats"; render(); break;
+    case "stat-save": {
+      const name = $("#st-name").value.trim().toLowerCase();
+      if (!name) { toast("Give the table a name"); break; }
+      let t; try { t = parseStatText($("#st-text").value); } catch (err) { toast(err.message); break; }
+      if ($("#st-partial").checked) t.partial = true;
+      const old = el.dataset.old;
+      if (old && old !== name) { delete s.stats[old]; (s.corrections || []).forEach(c => { if (c.table === old) c.table = name; }); }
+      s.stats[name] = t; ui.statCat[save.id] = name; ui.edit = null; done("Saved"); break;
+    }
+    case "stat-del":
+      if (!confirm("Delete the " + el.dataset.cat + " table? Its corrections stay.")) break;
+      delete s.stats[el.dataset.cat]; ui.edit = null; done(); break;
+    case "fix-new": ui.edit = "fix"; ui.fixOp = "add"; render(); break;
+    case "fx-op": ui.fixOp = el.dataset.op; el.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === el)); break;
+    case "fix-save": {
+      const name = $("#fx-name").value.trim(), value = parseFloat($("#fx-val").value.replace("−", "-"));
+      if (!name || isNaN(value)) { toast("Enter a player and a number"); break; }
+      const c = { table: el.dataset.cat, name, pos: $("#fx-pos").value.trim().toUpperCase() || undefined, stat: $("#fx-stat").value, op: ui.fixOp || "add", value, reason: $("#fx-reason").value.trim() || undefined };
+      Object.keys(c).forEach(k => c[k] === undefined && delete c[k]);
+      (s.corrections = s.corrections || []).push(c); ui.edit = null; done("Correction added"); break;
+    }
+    case "fix-del": s.corrections.splice(+el.dataset.i, 1); if (!s.corrections.length) delete s.corrections; done(); break;
+
+    // game form
+    case "g-home": readGameForm(); draft.g.home = JSON.parse(el.dataset.v); render(); break;
+    case "g-res": readGameForm(); if (el.dataset.v) draft.g.result = el.dataset.v; else delete draft.g.result; render(); break;
+    case "g-tag": {
+      readGameForm(); const v = el.dataset.v, g = draft.g;
+      if (save.game === "cfb" && v !== "INT") { if (g.day === v) delete g.day; else g.day = v; }
+      else { if (g.tag === v) delete g.tag; else g.tag = v; }
+      render(); break;
+    }
+    case "g-conf": readGameForm(); if (draft.g.conf) delete draft.g.conf; else draft.g.conf = true; render(); break;
+    case "g-cfp": readGameForm(); if (draft.g.cfp) delete draft.g.cfp; else draft.g.cfp = true; render(); break;
+    case "kit-part": {
+      readGameForm(); const u = draft.g.uni = Object.assign({ h: save.uniforms.helmet }, draft.g.uni);
+      delete u.special; delete u.note;
+      u[el.dataset.part] = el.dataset.v;
+      if (el.dataset.part === "p" && !u.s) u.s = el.dataset.v;
+      render(); break;
+    }
+    case "kit-special": { readGameForm(); const sp = save.uniforms.specials.find(x => x.id === el.dataset.id); draft.g.uni = Object.assign({}, sp.kit, { special: sp.id }); render(); break; }
+    case "kit-past": readGameForm(); draft.g.uni = clone(pastKits(save)[+el.dataset.i]); render(); break;
+    case "g-bye": draft.g = { bye: true, week: draft.g.week }; render(); break;
+    case "g-save": {
+      readGameForm(); const g = draft.g;
+      if (!g.bye && !g.opp) { toast("Enter the opponent"); break; }
+      if (g.result && (g.us == null) !== (g.them == null)) { toast("Enter both scores, or neither"); break; }
+      if (g.result === "W" && g.us < g.them || g.result === "L" && g.us > g.them) { toast("The score doesn't match " + (g.result === "W" ? "a win" : "a loss")); break; }
+      s.games = s.games || [];
+      if (r[4] === "new") s.games.push(g); else s.games[+r[4]] = g;
+      draft = null; changed(save.id); toast("Game saved"); go(["s", save.id, String(s.year)]); break;
+    }
+    case "g-del":
+      if (!confirm("Delete this game?")) break;
+      s.games.splice(+r[4], 1); draft = null; changed(save.id); go(["s", save.id, String(s.year)]); break;
+
+    // saves and seasons
+    case "ns-game": el.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === el)); break;
+    case "ns-save": {
+      const game = document.querySelector('[data-act="ns-game"][aria-pressed="true"]').dataset.v;
+      const title = $("#ns-title").value.trim(), team = $("#ns-team").value.trim(), year = +$("#ns-year").value;
+      if (!title || !team || !year) { toast("Fill in title, team and year"); break; }
+      const t = T.team(team);
+      let id = (title.replace(/[^a-z0-9]+/gi, "").toLowerCase().slice(0, 8) + "-" + team.toLowerCase().replace(/[^a-z0-9]+/g, "-")).replace(/-+$/, "");
+      while (store.saves[id]) id += "-2";
+      const uniforms = K.blankConfig(t.c1, t.c2);
+      if (game === "cfb") uniforms.order = ["h", "j", "p"];
+      store.saves[id] = { data: { schema: 1, id, title, game, team: t.name || team, colors: { primary: t.c1, secondary: t.c2, dark: "#141414" }, uniforms, seasons: [{ year, games: [] }] }, sha: null, dirty: true };
+      changed(id); go(["s", id]); break;
+    }
+    case "es-save": {
+      save.title = $("#es-title").value.trim() || save.title; save.team = $("#es-team").value.trim() || save.team;
+      save.colors = { primary: $("#es-c1").value, secondary: $("#es-c2").value, dark: $("#es-c3").value };
+      save.uniforms.order = $("#es-order").value.split(","); save.uniforms.helmet = $("#es-helmet").value;
+      done("Saved"); break;
+    }
+    case "pc-add": {
+      const name = $("#pc-name").value.trim(); if (!name) { toast("Name the colour"); break; }
+      save.uniforms.palette[name] = { hex: $("#pc-hex").value.toUpperCase() }; done("Colour added"); break;
+    }
+    case "hc-add": {
+      const name = $("#hc-name").value.trim(); if (!name) { toast("Name the helmet"); break; }
+      save.uniforms.helmets[name] = { base: $("#hc-base").value, accent: $("#hc-acc").value, logo: $("#hc-logo").value }; done("Helmet added"); break;
+    }
+    case "save-del":
+      if (!confirm("Delete " + save.team + " (" + save.title + ") from this phone?")) break;
+      delete store.saves[save.id]; persist(); go([]); break;
+    case "nn-save": {
+      const year = +$("#nn-year").value;
+      if (!year) { toast("Enter a year"); break; }
+      if (seasonOf(save, year)) { toast(year + " already exists"); break; }
+      const ns = { year, games: [] };
+      const keep = $("#nn-roster");
+      if (keep && keep.checked) { const ss = sortedSeasons(save); const last = ss[ss.length - 1]; ns.roster = clone(last.roster); (ns.roster.units || []).forEach(u => u.forEach(row => row.players.forEach(p => delete p.fresh))); }
+      save.seasons.push(ns); changed(save.id); go(["s", save.id, String(year)]); break;
+    }
+
+    // settings
+    case "st-save": {
+      const st = store.settings;
+      st.token = $("#st-token").value.trim(); st.repo = $("#st-repo").value.trim().replace(/^https:\/\/github.com\//, "").replace(/\/$/, "");
+      st.branch = $("#st-branch").value.trim() || "main"; st.path = $("#st-path").value.trim().replace(/^\/|\/$/g, "");
+      persist(); toast("Saved"); await sync(); render(); break;
+    }
+    case "bk-copy": {
+      const text = JSON.stringify({ app: "dynasty-log", saves: saveList() });
+      try { await navigator.clipboard.writeText(text); toast("Backup copied"); }
+      catch (err) { $("#bk-area").classList.remove("hidden"); $("#bk-text").value = text; $("#bk-text").select(); toast("Select all and copy"); }
+      break;
+    }
+    case "bk-show": $("#bk-area").classList.remove("hidden"); $("#bk-text").value = ""; $("#bk-text").focus(); break;
+    case "bk-restore": {
+      let b; try { b = JSON.parse($("#bk-text").value); } catch (err) { toast("That isn't a Dynasty Log backup"); break; }
+      if (!b || b.app !== "dynasty-log" || !Array.isArray(b.saves) || b.saves.some(x => !x.id || !Array.isArray(x.seasons))) { toast("That isn't a Dynasty Log backup"); break; }
+      if (!confirm("Replace " + b.saves.map(x => x.team).join(", ") + " with the backup? It syncs to GitHub too.")) break;
+      b.saves.forEach(d => { const old = store.saves[d.id]; store.saves[d.id] = { data: d, sha: old ? old.sha : null, dirty: true }; });
+      persist(); scheduleSync(); toast("Restored"); go([]); break;
+    }
+  }
+});
+
+render();
+if (ghOk()) sync();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && ghOk()) sync(); });
+if (location.protocol === "https:" && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>

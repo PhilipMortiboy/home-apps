@@ -1,0 +1,279 @@
+// Uniforms: colour palettes, helmet options and special kits per save, reading the
+// note shorthand ("Teal-White-Black", "Green/Yellow-Green-Green"), writing labels,
+// and drawing a kit as SVG (our own simple drawing, no team logos).
+(function (root) {
+  "use strict";
+
+  // A kit is { h: helmet option name, j, p, s: palette names, special?: special id }.
+  // A save's uniform config:
+  //   order:    which parts the shorthand lists, e.g. ["j","p","s"] or ["h","j","p"]
+  //   helmet:   default helmet option name
+  //   helmets:  { name: { base, accent?, logo: "mark"|"wings"|"O"|"plain", mask?, stripe?: [names] (centre stripe) } }
+  //   palette:  { name: "#hex" | { hex, num?, outline?, outlineWidth?, outline2?, trim? (collar and cuffs),
+  //              cuff? ("none" = plain sleeves), yoke? (shoulder colour), piping? (edge of collar and cuffs),
+  //              collar? ("v"), sleeveEdge? (thin line at the sleeve ends), parts? (which chips offer it),
+  //              stripe?: [names], pattern?, hidden? } }
+  //   specials: [{ id, name, aliases?, kit }]
+
+  const JAGS = {
+    order: ["j", "p", "s"],
+    helmet: "Black",
+    helmets: {
+      Black: { base: "Black", logo: "plain" },
+      White: { base: "White", logo: "plain", mask: "Black" },
+      Teal: { base: "Teal", logo: "plain", mask: "Gold" },
+    },
+    palette: {
+      Teal: { hex: "#046778", trim: "Black" },
+      White: { hex: "#FFFFFF", num: "Black", trim: "Black" },
+      Black: { hex: "#101820", num: "White", trim: "Teal" },
+      Gold: { hex: "#AD9A5A", hidden: true },
+      "Throwback Teal": { hex: "#046882", num: "White", outline: "Gold", outline2: "Black", trim: "Black", piping: "Gold", hidden: true },
+      "Throwback White": { hex: "#FFFFFF", stripe: ["Teal", "Gold", "Black"], hidden: true },
+      Cream: { hex: "#EFE6D2", num: "Black", outline: "Teal", outlineWidth: 3, trim: "Teal", hidden: true },
+      "Rivals Black": { hex: "#15191C", pattern: true, stripe: ["Teal"], hidden: true },
+    },
+    specials: [
+      { id: "throwback", name: "Throwback", aliases: ["throwbacks"], kit: { h: "Black", j: "Throwback Teal", p: "Throwback White", s: "White" } },
+      { id: "rivals", name: "Rivals", aliases: ["rivalry"], kit: { h: "Teal", j: "Cream", p: "Rivals Black", s: "Cream" } },
+      { id: "all-black", name: "All Black", kit: { h: "Black", j: "Black", p: "Black", s: "Black" } },
+      { id: "whiteout", name: "Whiteout", kit: { h: "White", j: "White", p: "White", s: "White" } },
+    ],
+  };
+
+  const OREGON = {
+    order: ["h", "j", "p"],
+    sideView: true,
+    helmet: "Green",
+    helmets: {
+      Green: { base: "Green", accent: "Green Dark", logo: "wings" },
+      "Green/Yellow": { base: "Green", accent: "Yellow", logo: "wings" },
+      "White/Green": { base: "White", accent: "Bright Green", logo: "wings" },
+      "Green O": { base: "Black", accent: "Green", logo: "O" },
+      "Green/Black O": { base: "Green Dark", accent: "Black", logo: "O" },
+      Black: { base: "Black", accent: "Silver", logo: "wings" },
+      Chrome: { base: "Chrome", accent: "Silver", logo: "wings" },
+      "Chrome/Green": { base: "Chrome", accent: "Green", logo: "wings" },
+      "Throwback Yellow": { base: "Throwback Yellow", accent: "Throwback Green", logo: "O", stripe: ["Throwback Green", "White", "Throwback Green"] },
+      "Throwback Green": { base: "Throwback Green", accent: "Throwback Yellow", logo: "O" },
+      Nightmare: { base: "Nightmare", accent: "Chrome", logo: "wings" },
+    },
+    palette: {
+      Green: { hex: "#0A8F42", num: "Yellow", trim: "Yellow", cuff: "none" },
+      Yellow: { hex: "#FEE123", num: "Black", trim: "Black", cuff: "none" },
+      White: { hex: "#FFFFFF", num: "Green", trim: "Green", cuff: "none" },
+      Black: { hex: "#141414", num: "Silver", outline: "Bright Green", outlineWidth: 3, trim: "Chrome", cuff: "none" },
+      "White/Chrome": { hex: "#F4F5F6", num: "Silver", outline: "Black", trim: "Chrome", cuff: "none" },
+      Chrome: { hex: "#BFC5CB", hidden: true },
+      Silver: { hex: "#D9DDE1", hidden: true },
+      "Bright Green": { hex: "#3DAE2B", hidden: true },
+      "Green Dark": { hex: "#05612A", hidden: true },
+      Nightmare: { hex: "#1E241F", num: "Volt", trim: "Volt", cuff: "none", hidden: true },
+      Volt: { hex: "#E3F21A", hidden: true },
+      // Throwback set: two helmets, green and white jerseys, green and yellow pants, in a slightly
+      // darker green and yellow than the current kits.
+      "Throwback Green": { hex: "#13781F", num: "Throwback Yellow", outline: "White", trim: "Throwback Yellow", collar: "v", cuff: "none", sleeveEdge: "Throwback Yellow", parts: ["j", "p", "s"] },
+      "Throwback White": { hex: "#FFFFFF", num: "Throwback Green", outline: "Throwback Yellow", outlineWidth: 3, trim: "Throwback Green", collar: "v", cuff: "none", parts: ["j"] },
+      "Throwback Yellow": { hex: "#F4B80C", parts: ["p", "s"] },
+    },
+    specials: [
+      { id: "nightmare", name: "Nightmare", kit: { h: "Nightmare", j: "Nightmare", p: "Nightmare", s: "Nightmare" } },
+    ],
+  };
+
+  const PRESETS = { jaguars: JAGS, oregon: OREGON };
+
+  function blankConfig(primary, secondary) {
+    return {
+      order: ["j", "p", "s"],
+      helmet: "Primary",
+      helmets: { Primary: { base: "Primary", accent: "Secondary", logo: "mark" }, White: { base: "White", accent: "Primary", logo: "mark" } },
+      palette: { Primary: { hex: primary || "#2E5E8C" }, Secondary: { hex: secondary || "#C8A24A" }, White: { hex: "#FFFFFF" }, Black: { hex: "#141414" } },
+      specials: [],
+    };
+  }
+
+  const PART_NAMES = { h: "helmet", j: "jersey", p: "pants", s: "socks" };
+
+  // ---- Colours ----
+  function entry(cfg, name) {
+    const v = cfg.palette[name];
+    if (!v) return /^#/.test(name || "") ? { hex: name } : null;
+    return typeof v === "string" ? { hex: v } : v;
+  }
+  function hex(cfg, name, fallback) {
+    const e = entry(cfg, name);
+    return e ? e.hex : (fallback || "#9AA0A6");
+  }
+  function lum(h) {
+    const n = parseInt(String(h).replace("#", "").slice(0, 6), 16);
+    if (isNaN(n)) return 0.5;
+    const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  const contrast = h => (lum(h) > 0.4 ? "#141414" : "#FFFFFF");
+
+  // ---- Shorthand -> kit ----
+  function findSpecial(cfg, text) {
+    const t = text.toLowerCase().trim();
+    return (cfg.specials || []).find(s => s.name.toLowerCase() === t || s.id === t || (s.aliases || []).includes(t));
+  }
+  function partName(cfg, word, part, prefix) {
+    const w = word.trim();
+    const pool = part === "h" ? Object.keys(cfg.helmets) : Object.keys(cfg.palette);
+    const find = n => pool.find(k => k.toLowerCase() === n.toLowerCase());
+    return (prefix && find(prefix + " " + w)) || find(w) || w;
+  }
+  function parseUni(cfg, text) {
+    if (!text) return null;
+    let t = String(text).trim();
+    let helmetNote = null;
+    const hm = t.match(/,\s*([A-Za-z/ ]+?)\s+helmet\s*$/i);
+    if (hm) { helmetNote = hm[1]; t = t.slice(0, hm.index).trim(); }
+    const sp = findSpecial(cfg, t);
+    if (sp) {
+      const kit = { ...sp.kit, special: sp.id };
+      if (helmetNote) kit.h = partName(cfg, helmetNote, "h");
+      return kit;
+    }
+    let note = null;
+    const tb = t.match(/^throwback\s+/i);
+    if (tb) { note = "Throwback"; t = t.slice(tb[0].length); }
+    const parts = t.split("-").map(s => s.trim()).filter(Boolean);
+    if (parts.length < 2) return { h: cfg.helmet, note: text };
+    const kit = { h: cfg.helmet };
+    cfg.order.forEach((k, i) => { if (parts[i]) kit[k] = partName(cfg, parts[i], k, note); });
+    if (!kit.s) kit.s = kit.p;
+    if (helmetNote) kit.h = partName(cfg, helmetNote, "h");
+    // "Throwback" only stays as a note when the save has no throwback pieces to pick.
+    if (note && !cfg.order.every(k => /^throwback /i.test(kit[k] || ""))) kit.note = note;
+    return kit;
+  }
+
+  // ---- Kit -> label in the save's own order ----
+  function label(cfg, kit) {
+    if (!kit) return "";
+    if (kit.special) {
+      const sp = (cfg.specials || []).find(s => s.id === kit.special);
+      if (sp) return sp.name + (kit.h !== sp.kit.h ? ", " + kit.h + " helmet" : "");
+    }
+    const parts = cfg.order.map(k => kit[k] || "?");
+    // A kit made only of throwback pieces reads "Throwback Yellow-White-Yellow".
+    const allTb = parts.every(n => /^throwback /i.test(n));
+    const text = (allTb ? "Throwback " : "") + parts.map(n => allTb ? n.replace(/^throwback /i, "") : n).join("-");
+    const helmetShown = cfg.order.includes("h");
+    const extra = !helmetShown && kit.h && kit.h !== cfg.helmet ? ", " + kit.h + " helmet" : "";
+    return (kit.note ? kit.note + " " : "") + text + extra;
+  }
+
+  // ---- Drawing ----
+  // Front-on helmet sitting on the collar: round shell, open face, cage facemask.
+  function frontHelmet(fill, mask, edge, id, stripe) {
+    // Traced from the reference figure: a tall round shell, a wide face opening with angled top
+    // corners, one cage bar with two uprights, and a white chin cup that hangs below the shell.
+    const shell = "M31.2 19 C31.2 3.5 41.5 0.8 50 0.8 C58.5 0.8 68.8 3.5 68.8 19 L68.8 33 Q68.6 37 66 38.4 L34 38.4 Q31.4 37 31.2 33 Z";
+    return `<path d="M33.5 37.6 L66.5 37.6 Q61 44.8 50 44.8 Q39 44.8 33.5 37.6 Z" fill="#F4F5F6" stroke="${edge}" stroke-width="0.8"/>
+  <path d="${shell}" fill="${fill}" stroke="${edge}" stroke-width="1" stroke-linejoin="round"/>
+  ${stripe.length ? `<clipPath id="${id}f"><path d="${shell}"/></clipPath><g clip-path="url(#${id}f)">${stripe.map((col, i) => `<rect x="${50 - stripe.length * 1.3 + i * 2.6}" y="0" width="2.6" height="19" fill="${col}"/>`).join("")}</g>` : ""}
+  <path d="${shell}" fill="url(#${id}s)"/>
+  <path d="M33 24.4 L38 18.8 L62 18.8 L67 24.4 L66.2 38.4 L33.8 38.4 Z" fill="#20262A"/>
+  <path d="M43.5 38.3 Q50 36.6 56.5 38.3 L56 39.5 L44 39.5 Z" fill="#F4F5F6"/>
+  <path d="M38 18.8 L62 18.8" stroke="${edge}" stroke-width="0.8" stroke-opacity="0.5"/>
+  <path d="M32.6 23.8 L34 38.2 L42.8 32.6 L57.2 32.6 L66 38.2 L67.4 23.8 M44 32.6 L45.4 42.6 M56 32.6 L54.6 42.6" stroke="${mask}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+  }
+
+  // Side-view helmet facing left, for saves whose helmets differ by their side decal (Oregon's wings).
+  // Drawn in a 64 x 48 box.
+  function sideHelmet(H, fill, acc, mask, edge, id, stripe) {
+    const shell = "M14 21 C14 8 26 1 38 1 C52 1 62 11 62 25 C62 31 60 36 57 39 L50 40 C47 40 45.5 42 44.5 45 L32 45 C28 45 25.5 42.5 25 39 L22.5 33.5 C18 32 14.5 28 14 21 Z";
+    let decal = "";
+    if (H.logo === "wings") {
+      // One solid wing rooted by the ear hole, splitting into six pointed feathers that sweep up
+      // and back; the slits between them only open towards the tips. Traced from the reference
+      // drawing (in its pixel space) and scaled onto this 64 x 48 shell.
+      const wing = "M690 262 L687 240 L692 214 L705 190 L722 167 L742 148 L704 200 L738 158 L765 150 L716 214 L761 159 L784 162 L723 228 L779 171 L797 180 L728 240 L791 188 L798 210 L733 248 L791 217 L785 232 L735 252 L715 259 L700 266 Z";
+      decal = `<g clip-path="url(#${id}c)"><path transform="translate(14 1) scale(0.331) translate(-660 -137)" d="${wing}" fill="${acc}" stroke-linejoin="round"/></g>`;
+    } else if (H.logo === "O") {
+      decal = `<ellipse cx="38" cy="20" rx="8" ry="10" fill="none" stroke="${acc}" stroke-width="4"/>`;
+    }
+    // A centre stripe seen from the side: only its near half shows, running along the crown edge,
+    // the centre colour at the top and the near-side edge colour below it.
+    const crown = "M14.3 13.9 C17.6 5.2 28 1.6 38 1.6 C50 1.6 59 8.6 61.4 20.5";
+    const half = stripe.slice(Math.floor(stripe.length / 2)); // centre outwards
+    const widths = half.map((_, i) => 2 * (3.6 + 1.4 * i));
+    const band = half.length ? `<g clip-path="url(#${id}c)" fill="none">${half.map((col, i) => [col, widths[i]]).reverse().map(([col, w]) => `<path d="${crown}" stroke="${col}" stroke-width="${w}"/>`).join("")}</g>` : "";
+    return `<defs><clipPath id="${id}c"><path d="${shell}"/></clipPath></defs>
+    <path d="${shell}" fill="${fill}" stroke="${edge}" stroke-width="1"/>
+    ${band}${decal}
+    <path d="${shell}" fill="url(#${id}s)"/>
+    <circle cx="34.5" cy="39" r="3.4" fill="rgba(0,0,0,.6)"/>
+    <path d="M15 20 L8 20 Q4 20.5 4 25 L4 34 Q5 40.5 12 42 L27 42 M4.5 30 L23 31 M8.5 20 L10.5 41.5 M15 20 L18 31" stroke="${mask}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+  }
+
+  // A simple front-on kit: helmet above jersey, pants and socks; opts.side adds the side-view helmet.
+  function svg(cfg, kit, opts) {
+    opts = opts || {};
+    const H = cfg.helmets[kit && kit.h] || cfg.helmets[cfg.helmet] || { base: "#888", logo: "plain" };
+    const J = entry(cfg, kit && kit.j) || { hex: "#C9C9C9" };
+    const P = entry(cfg, kit && kit.p) || { hex: "#C9C9C9" };
+    const S = entry(cfg, kit && kit.s) || P;
+    const c = n => hex(cfg, n, n);
+    const jHex = J.hex, pHex = P.hex, sHex = S.hex;
+    const num = J.num ? c(J.num) : contrast(jHex);
+    const outline = J.outline ? c(J.outline) : null;
+    const trim = J.trim ? c(J.trim) : (lum(jHex) > 0.6 ? "#3A3F44" : "#FFFFFF");
+    const cuff = J.cuff === "none" ? null : (J.cuff ? c(J.cuff) : trim);
+    const yoke = J.yoke ? c(J.yoke) : null;
+    const piping = J.piping ? c(J.piping) : null;
+    const outline2 = J.outline2 ? c(J.outline2) : null;
+    const hStripe = (H.stripe || []).map(c);
+    const hBase = c(H.base), hAcc = H.accent ? c(H.accent) : trim, mask = H.mask ? c(H.mask) : "#5B6066";
+    const chromeBase = /chrome|silver/i.test(H.base);
+    const edge = "rgba(0,0,0,.28)";
+    const id = "k" + Math.random().toString(36).slice(2, 8);
+
+    const chromeGrad = `<linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F4F6F8"/><stop offset=".45" stop-color="${hBase}"/><stop offset="1" stop-color="#7D848B"/></linearGradient>`;
+    const shine = `<linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>`;
+    const pattern = P.pattern ? `<pattern id="${id}p" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r=".9" fill="#fff" opacity=".13"/><circle cx="4" cy="3.8" r=".7" fill="#fff" opacity=".1"/></pattern>` : "";
+    const shellFill = chromeBase ? `url(#${id}g)` : hBase;
+    const side = opts.side && cfg.sideView;
+    const stripes = (P.stripe || []).map(c);
+    const legStripe = (x, dir) => stripes.map((col, i) => `<rect x="${x + dir * i * 1.6}" y="98" width="1.6" height="41" fill="${col}"/>`).join("");
+
+    const numAt = `x="50" y="86" text-anchor="middle" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="27"`;
+    const numText = (outline2 ? `<text ${numAt} fill="${outline2}" stroke="${outline2}" stroke-width="4.4" stroke-linejoin="round">10</text>` : "") +
+      `<text ${numAt} fill="${num}" ${outline ? `stroke="${outline}" stroke-width="${J.outlineWidth || (outline2 ? 2 : 1.6)}" stroke-linejoin="round" paint-order="stroke"` : ""}>10</text>`;
+    // Sleeve ends run (14,60)-(22,70) and (86,60)-(78,70); a cuff is a band 7 units up the sleeve.
+    const cuffs = cuff ? `<path d="M14 60 L22 70 L26.6 64.7 L18.6 54.7 Z M86 60 L78 70 L73.4 64.7 L81.4 54.7 Z" fill="${cuff}"/>` : "";
+    const cuffPiping = piping && cuff ? `<path d="M18.6 54.7 L26.6 64.7 M81.4 54.7 L73.4 64.7" stroke="${piping}" stroke-width="1.5"/>` : "";
+    const yokes = yoke ? `<path d="M40 40 L28 44 L17 56.5 L21.5 60 L31 50 L43 46 Z M60 40 L72 44 L83 56.5 L78.5 60 L69 50 L57 46 Z" fill="${yoke}"/>` : "";
+
+    return `<svg viewBox="0 0 ${side ? 178 : 100} 172" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${(opts.title || label(cfg, kit)).replace(/"/g, "&quot;")}">
+  <defs>${chromeBase ? chromeGrad : ""}${shine}${pattern}</defs>
+  ${side ? `<g transform="translate(103 44) scale(1.17)">${sideHelmet(H, shellFill, hAcc, mask, edge, id, hStripe)}</g>` : ""}
+  <path d="M28 44 L40 40 Q50 47 60 40 L72 44 L86 60 L78 70 L72 64 L72 100 L28 100 L28 64 L22 70 L14 60 Z" fill="${jHex}" stroke="${edge}" stroke-width="1"/>
+  ${yokes}
+  ${J.collar === "v" ? `<path d="M37.5 40.6 L62.5 40.6 L50 57 Z" fill="${trim}"/><path d="M42 40.6 L58 40.6 L50 51.2 Z" fill="${jHex}"/>` : `<path d="M38 40.6 L40 40 Q50 47 60 40 L62 40.6 Q50 54 38 40.6Z" fill="${trim}"/>`}
+  ${J.sleeveEdge ? `<path d="M14.6 60.8 L22 70 M85.4 60.8 L78 70" stroke="${c(J.sleeveEdge)}" stroke-width="1.6" stroke-linecap="round"/>` : ""}
+  ${piping && J.collar !== "v" ? `<path d="M38 40.6 Q50 54 62 40.6" fill="none" stroke="${piping}" stroke-width="1.5"/>` : ""}
+  ${cuffs}${cuffPiping}
+  <g transform="translate(50 0) scale(1.12 1) translate(-50 0)">${frontHelmet(shellFill, mask, edge, id, hStripe)}</g>
+  ${numText}
+  <path d="M29 100 L71 100 L72 139 L53 139 L50 112 L47 139 L28 139 Z" fill="${pHex}" stroke="${edge}" stroke-width="1"/>
+  ${P.pattern ? `<path d="M29 100 L71 100 L72 139 L53 139 L50 112 L47 139 L28 139 Z" fill="url(#${id}p)"/>` : ""}
+  ${legStripe(29.5, 1)}${legStripe(69, -1)}
+  <rect x="30" y="139" width="15" height="27" rx="2" fill="${sHex}" stroke="${edge}" stroke-width="1"/>
+  <rect x="55" y="139" width="15" height="27" rx="2" fill="${sHex}" stroke="${edge}" stroke-width="1"/>
+</svg>`;
+  }
+
+  // Chips the builder offers for each part.
+  function options(cfg, part) {
+    if (part === "h") return Object.keys(cfg.helmets);
+    return Object.keys(cfg.palette).filter(k => { const e = entry(cfg, k); return e && !e.hidden && (!e.parts || e.parts.includes(part)); });
+  }
+
+  const api = { PRESETS, blankConfig, PART_NAMES, parseUni, label, svg, options, hex, entry, contrast, lum };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.DL_KIT = api;
+})(this);
