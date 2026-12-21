@@ -455,14 +455,14 @@ function gamesView(save, s) {
     const post = P.isPost(g);
     const head = post && !lastPost ? `<div class="small muted" style="padding:10px 0 2px;font-weight:700;text-transform:uppercase;letter-spacing:.5px">Post-season</div>` : "";
     lastPost = post;
-    const venue = g.home === true ? "vs" : g.home === false ? "@" : "v";
-    const tags = [g.tag === "INT" ? "Intl" : g.tag, g.cfp ? "CFP" : ""].filter(Boolean).map(t => `<span class="tag">${esc(t)}</span> `).join("");
+    const venue = g.home === true ? "vs" : g.home === false ? "@" : "";
+    const tags = [g.label, g.tag === "INT" ? "Intl" : g.tag, g.cfp ? "CFP" : ""].filter(Boolean).map(t => `<span class="tag">${esc(t)}</span> `).join("");
     return `${head}<div class="game" data-href="${base}${i}">
       <span class="wk">${g.week != null && !post ? esc(g.week) : ""}</span>
       <span class="kit">${kitSvg(save, g.uni)}</span>
       ${chip(g.opp)}
-      <span class="grow"><div class="gl1">${g.label ? esc(g.label) + " · " : ""}<span class="muted">${venue}</span> ${g.oppRank ? `<span class="muted small">#${g.oppRank}</span> ` : ""}${esc(g.opp)}</div>
-        ${tags ? `<div class="muted small gl1">${tags}</div>` : ""}</span>
+      <span class="grow"><div class="gl1"><span class="muted">${venue}</span> ${g.oppRank ? `<span class="muted small">#${g.oppRank}</span> ` : ""}${esc(g.opp)}</div>
+        ${tags ? `<div class="muted small" style="line-height:1.9">${tags}</div>` : ""}</span>
       <span class="res ${g.result || ""}">${esc(g.result || "")}</span>
       <span class="score">${g.us != null && g.them != null ? g.us + "–" + g.them : ""}</span></div>`;
   }).join("");
