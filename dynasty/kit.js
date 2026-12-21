@@ -8,11 +8,15 @@
   // A save's uniform config:
   //   order:    which parts the shorthand lists, e.g. ["j","p","s"] or ["h","j","p"]
   //   helmet:   default helmet option name
+  //   socks:    sock colour used when the shorthand has none (default: same as the pants)
   //   helmets:  { name: { base, accent?, logo: "mark"|"wings"|"O"|"plain", mask?, stripe?: [names] (centre stripe),
+  //              stripeW?: [front-view width of each stripe], hidden? (only in ready-made kits),
   //              plate?: [names] (small coloured plate above the facemask) } }
   //   palette:  { name: "#hex" | { hex, num?, outline?, outlineWidth?, outline2?, trim? (collar and cuffs),
   //              cuff? ("none" = plain sleeves), yoke? (shoulder colour), piping? (edge of collar and cuffs),
   //              collar? ("v"), sleeveEdge? (thin line at the sleeve ends), parts? (which chips offer it),
+  //              numShadow? (offset shadow behind the number), side? (side panels), fade? (jersey fades to this
+  //              colour at the hem), hoops?: [[name, height]] (sock bands from the top),
   //              stripe?: [names], pattern?, hidden? } }
   //   specials: [{ id, name, aliases?, kit }]
 
@@ -85,7 +89,34 @@
     ],
   };
 
-  const PRESETS = { jaguars: JAGS, oregon: OREGON };
+  const FALCONS = {
+    order: ["j", "p"],
+    socks: "Black",
+    helmet: "Black",
+    helmets: {
+      Black: { base: "Black", logo: "plain", mask: "Grey" },
+      Throwback: { base: "Throwback Red", logo: "plain", mask: "Grey", stripe: ["Gold", "White", "Black", "White", "Gold"], stripeW: [0.7, 2, 4.4, 2, 0.7], hidden: true },
+    },
+    palette: {
+      Black: { hex: "#17181A", num: "White", numShadow: "Red", trim: "Black", piping: "#5A5E63", cuff: "none", side: "Red", stripe: ["Red"] },
+      White: { hex: "#FFFFFF", num: "Black", numShadow: "Red", trim: "White", piping: "#9AA0A6", cuff: "none", side: "Red", stripe: ["Red"] },
+      Red: { hex: "#A71930", stripe: ["Black"], parts: ["p", "s"] },
+      Grey: { hex: "#A5ACAF", hidden: true },
+      Gold: { hex: "#D9A441", hidden: true },
+      Gradient: { hex: "#A71930", num: "White", numShadow: "Red", fade: "Black", trim: "Red", piping: "#6E0F1F", cuff: "none", side: "Red", hidden: true },
+      "Throwback Red": { hex: "#B5161F", hidden: true },
+      "Throwback Black": { hex: "#17181A", num: "White", outline: "Throwback Red", outlineWidth: 2.4, trim: "Black", piping: "#5A5E63", cuff: "none", hidden: true },
+      "Throwback White": { hex: "#FFFFFF", stripe: ["Black", "Throwback Red", "Black"], hoops: [["Black", 2], ["White", 1.5], ["Black", 1.5], ["Throwback Red", 4], ["Black", 1.5], ["White", 1.5], ["Black", 1.5]], hidden: true },
+    },
+    specials: [
+      { id: "home", name: "Home", kit: { h: "Black", j: "Black", p: "Black", s: "Black" } },
+      { id: "away", name: "Away", kit: { h: "Black", j: "White", p: "White", s: "Black" } },
+      { id: "throwback", name: "Throwback", aliases: ["throwbacks"], kit: { h: "Throwback", j: "Throwback Black", p: "Throwback White", s: "Throwback White" } },
+      { id: "gradient", name: "Gradient", kit: { h: "Black", j: "Gradient", p: "Black", s: "Black" } },
+    ],
+  };
+
+  const PRESETS = { jaguars: JAGS, oregon: OREGON, falcons: FALCONS };
 
   function blankConfig(primary, secondary) {
     return {
@@ -147,7 +178,7 @@
     if (parts.length < 2) return { h: cfg.helmet, note: text };
     const kit = { h: cfg.helmet };
     cfg.order.forEach((k, i) => { if (parts[i]) kit[k] = partName(cfg, parts[i], k, note); });
-    if (!kit.s) kit.s = kit.p;
+    if (!kit.s) kit.s = cfg.socks || kit.p;
     if (helmetNote) kit.h = partName(cfg, helmetNote, "h");
     // "Throwback" only stays as a note when the save has no throwback pieces to pick.
     if (note && !cfg.order.every(k => /^throwback /i.test(kit[k] || ""))) kit.note = note;
@@ -172,13 +203,15 @@
 
   // ---- Drawing ----
   // Front-on helmet sitting on the collar: round shell, open face, cage facemask.
-  function frontHelmet(fill, mask, edge, id, stripe, plate) {
+  function frontHelmet(fill, mask, edge, id, stripe, plate, widths) {
+    const sw = stripe.map((_, i) => (widths && widths[i]) || 2.6), total = sw.reduce((a, b) => a + b, 0);
+    const sx = i => 50 - total / 2 + sw.slice(0, i).reduce((a, b) => a + b, 0);
     // Traced from the reference figure: a tall round shell, a wide face opening with angled top
     // corners, one cage bar with two uprights, and a white chin cup that hangs below the shell.
     const shell = "M31.2 19 C31.2 3.5 41.5 0.8 50 0.8 C58.5 0.8 68.8 3.5 68.8 19 L68.8 33 Q68.6 37 66 38.4 L34 38.4 Q31.4 37 31.2 33 Z";
     return `<path d="M33.5 37.6 L66.5 37.6 Q61 44.8 50 44.8 Q39 44.8 33.5 37.6 Z" fill="#F4F5F6" stroke="${edge}" stroke-width="0.8"/>
   <path d="${shell}" fill="${fill}" stroke="${edge}" stroke-width="1" stroke-linejoin="round"/>
-  ${stripe.length ? `<clipPath id="${id}f"><path d="${shell}"/></clipPath><g clip-path="url(#${id}f)">${stripe.map((col, i) => `<rect x="${50 - stripe.length * 1.3 + i * 2.6}" y="0" width="2.6" height="19" fill="${col}"/>`).join("")}</g>` : ""}
+  ${stripe.length ? `<clipPath id="${id}f"><path d="${shell}"/></clipPath><g clip-path="url(#${id}f)">${stripe.map((col, i) => `<rect x="${sx(i)}" y="0" width="${sw[i]}" height="19" fill="${col}"/>`).join("")}</g>` : ""}
   <path d="${shell}" fill="url(#${id}s)"/>
   <path d="M33 24.4 L38 18.8 L62 18.8 L67 24.4 L66.2 38.4 L33.8 38.4 Z" fill="#20262A"/>
   <path d="M43.5 38.3 Q50 36.6 56.5 38.3 L56 39.5 L44 39.5 Z" fill="#F4F5F6"/>
@@ -222,7 +255,7 @@
     const H = cfg.helmets[kit && kit.h] || cfg.helmets[cfg.helmet] || { base: "#888", logo: "plain" };
     const J = entry(cfg, kit && kit.j) || { hex: "#C9C9C9" };
     const P = entry(cfg, kit && kit.p) || { hex: "#C9C9C9" };
-    const S = entry(cfg, kit && kit.s) || P;
+    const S = entry(cfg, kit && kit.s) || entry(cfg, cfg.socks) || P;
     const c = n => hex(cfg, n, n);
     const jHex = J.hex, pHex = P.hex, sHex = S.hex;
     const num = J.num ? c(J.num) : contrast(jHex);
@@ -244,38 +277,44 @@
     const shellFill = chromeBase ? `url(#${id}g)` : hBase;
     const side = opts.side && cfg.sideView;
     const stripes = (P.stripe || []).map(c);
-    const legStripe = (x, dir) => stripes.map((col, i) => `<rect x="${x + dir * i * 1.6}" y="98" width="1.6" height="41" fill="${col}"/>`).join("");
+    const legStripe = (x, dir) => stripes.map((col, i) => `<rect x="${x + dir * i * 1.6}" y="100" width="1.6" height="39" fill="${col}"/>`).join("");
 
     const numAt = `x="50" y="86" text-anchor="middle" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="27"`;
-    const numText = (outline2 ? `<text ${numAt} fill="${outline2}" stroke="${outline2}" stroke-width="4.4" stroke-linejoin="round">10</text>` : "") +
+    const numText = (J.numShadow ? `<text ${numAt.replace('x="50"', 'x="51.5"')} fill="${c(J.numShadow)}">10</text>` : "") + (outline2 ? `<text ${numAt} fill="${outline2}" stroke="${outline2}" stroke-width="4.4" stroke-linejoin="round">10</text>` : "") +
       `<text ${numAt} fill="${num}" ${outline ? `stroke="${outline}" stroke-width="${J.outlineWidth || (outline2 ? 2 : 1.6)}" stroke-linejoin="round" paint-order="stroke"` : ""}>10</text>`;
     // Sleeve ends run (14,60)-(22,70) and (86,60)-(78,70); a cuff is a band 7 units up the sleeve.
     const cuffs = cuff ? `<path d="M14 60 L22 70 L26.6 64.7 L18.6 54.7 Z M86 60 L78 70 L73.4 64.7 L81.4 54.7 Z" fill="${cuff}"/>` : "";
     const cuffPiping = piping && cuff ? `<path d="M18.6 54.7 L26.6 64.7 M81.4 54.7 L73.4 64.7" stroke="${piping}" stroke-width="1.5"/>` : "";
+    const sides = J.side ? `<path d="M28 64 L30.6 74 L31.4 100 L28 100 Z M72 64 L69.4 74 L68.6 100 L72 100 Z" fill="${c(J.side)}"/>` : "";
+    const fade = J.fade ? `<linearGradient id="${id}j" gradientUnits="userSpaceOnUse" x1="0" y1="62" x2="0" y2="95"><stop offset="0" stop-color="${jHex}"/><stop offset="1" stop-color="${c(J.fade)}"/></linearGradient>` : "";
+    // Bands from the top of each sock, cut to the sock's own shape.
+    const hoops = (S.hoops || []).reduce((a, [n, ht]) => ({ y: a.y + ht, out: a.out + [30, 55].map(x => `<rect x="${x + 0.5}" y="${a.y}" width="14" height="${ht}" fill="${c(n)}"/>`).join("") }), { y: 139.5, out: "" }).out;
     const yokes = yoke ? `<path d="M40 40 L28 44 L17 56.5 L21.5 60 L31 50 L43 46 Z M60 40 L72 44 L83 56.5 L78.5 60 L69 50 L57 46 Z" fill="${yoke}"/>` : "";
 
     return `<svg viewBox="0 0 ${side ? 178 : 100} 172" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${(opts.title || label(cfg, kit)).replace(/"/g, "&quot;")}">
-  <defs>${chromeBase ? chromeGrad : ""}${shine}${pattern}<linearGradient id="${id}m" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A9B0B7"/><stop offset=".3" stop-color="#E6E9EC"/><stop offset=".55" stop-color="${pHex}"/><stop offset="1" stop-color="#9097A0"/></linearGradient></defs>
+  <defs>${chromeBase ? chromeGrad : ""}${shine}${pattern}${fade}<linearGradient id="${id}m" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A9B0B7"/><stop offset=".3" stop-color="#E6E9EC"/><stop offset=".55" stop-color="${pHex}"/><stop offset="1" stop-color="#9097A0"/></linearGradient></defs>
   ${side ? `<g transform="translate(103 44) scale(1.17)">${sideHelmet(H, shellFill, hAcc, mask, edge, id, hStripe, hPlate)}</g>` : ""}
-  <path d="M28 44 L40 40 Q50 47 60 40 L72 44 L86 60 L78 70 L72 64 L72 100 L28 100 L28 64 L22 70 L14 60 Z" fill="${jHex}" stroke="${edge}" stroke-width="1"/>
+  <path d="M28 44 L40 40 Q50 47 60 40 L72 44 L86 60 L78 70 L72 64 L72 100 L28 100 L28 64 L22 70 L14 60 Z" fill="${fade ? `url(#${id}j)` : jHex}" stroke="${edge}" stroke-width="1"/>
+  ${sides}
   ${yokes}
   ${J.collar === "v" ? `<path d="M37.5 40.6 L62.5 40.6 L50 57 Z" fill="${trim}"/><path d="M42 40.6 L58 40.6 L50 51.2 Z" fill="${jHex}"/>` : `<path d="M38 40.6 L40 40 Q50 47 60 40 L62 40.6 Q50 54 38 40.6Z" fill="${trim}"/>`}
   ${J.sleeveEdge ? `<path d="M14.6 60.8 L22 70 M85.4 60.8 L78 70" stroke="${c(J.sleeveEdge)}" stroke-width="1.6" stroke-linecap="round"/>` : ""}
   ${piping && J.collar !== "v" ? `<path d="M38 40.6 Q50 54 62 40.6" fill="none" stroke="${piping}" stroke-width="1.5"/>` : ""}
   ${cuffs}${cuffPiping}
-  <g transform="translate(50 0) scale(1.12 1) translate(-50 0)">${frontHelmet(shellFill, mask, edge, id, hStripe, hPlate)}</g>
+  <g transform="translate(50 0) scale(1.12 1) translate(-50 0)">${frontHelmet(shellFill, mask, edge, id, hStripe, hPlate, H.stripeW)}</g>
   ${numText}
   <path d="M29 100 L71 100 L72 139 L53 139 L50 112 L47 139 L28 139 Z" fill="${/silver|chrome/i.test(kit && kit.p || "") ? `url(#${id}m)` : pHex}" stroke="${edge}" stroke-width="1"/>
   ${P.pattern ? `<path d="M29 100 L71 100 L72 139 L53 139 L50 112 L47 139 L28 139 Z" fill="url(#${id}p)"/>` : ""}
   ${legStripe(29.5, 1)}${legStripe(69, -1)}
   <rect x="30" y="139" width="15" height="27" rx="2" fill="${sHex}" stroke="${edge}" stroke-width="1"/>
   <rect x="55" y="139" width="15" height="27" rx="2" fill="${sHex}" stroke="${edge}" stroke-width="1"/>
+  ${hoops}
 </svg>`;
   }
 
   // Chips the builder offers for each part.
   function options(cfg, part) {
-    if (part === "h") return Object.keys(cfg.helmets);
+    if (part === "h") return Object.keys(cfg.helmets).filter(k => !cfg.helmets[k].hidden);
     return Object.keys(cfg.palette).filter(k => { const e = entry(cfg, k); return e && !e.hidden && (!e.parts || e.parts.includes(part)); });
   }
 

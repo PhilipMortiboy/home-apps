@@ -151,7 +151,7 @@ const KEY = "dynasty-log:v1"; // never rename: installed copies keep their data 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const clone = o => JSON.parse(JSON.stringify(o));
-const PRESET_NAMES = { jaguars: "Jaguars", oregon: "Oregon" };
+const PRESET_NAMES = { jaguars: "Jaguars", oregon: "Oregon", falcons: "Falcons" };
 
 // ---------- Storage ----------
 // { settings: {token, repo, branch, path}, saves: { id: { data, sha, dirty, conflict?, synced? } } }
@@ -652,7 +652,7 @@ function viewGame(save, s, idx) {
   const tags = cfb ? ["Thu", "Fri", "INT"] : ["MNF", "TNF", "SNF", "INT", "WC", "DIV", "CONF", "SB"];
   const teamNames = T.names(save.game);
   const part = (k) => `<div style="margin:0 0 10px"><div class="small muted" style="font-weight:600;margin-bottom:4px">${K.PART_NAMES[k][0].toUpperCase() + K.PART_NAMES[k].slice(1)}</div>
-    <div class="chips">${K.options(cfg, k).map(o => `<button class="fchip" data-act="kit-part" data-part="${k}" data-v="${esc(o)}" aria-pressed="${g.uni && g.uni[k] === o && !g.uni.special}"><span class="sw" style="background:${k === "h" ? K.hex(cfg, cfg.helmets[o].base) : K.hex(cfg, o)}${k === "h" ? `;box-shadow:inset -5px 0 0 ${K.hex(cfg, cfg.helmets[o].accent)}` : ""}"></span>${esc(o)}</button>`).join("")}</div></div>`;
+    <div class="chips">${K.options(cfg, k).map(o => `<button class="fchip" data-act="kit-part" data-part="${k}" data-v="${esc(o)}" aria-pressed="${g.uni && g.uni[k] === o && !g.uni.special}"><span class="sw" style="background:${k === "h" ? K.hex(cfg, cfg.helmets[o].base) : K.hex(cfg, o)}${k === "h" && cfg.helmets[o].accent ? `;box-shadow:inset -5px 0 0 ${K.hex(cfg, cfg.helmets[o].accent)}` : ""}"></span>${esc(o)}</button>`).join("")}</div></div>`;
   const back = "#/s/" + encodeURIComponent(save.id) + "/" + s.year;
   if (g.bye) return `<a class="back" href="${back}">‹ ${esc(s.year)}</a><div class="card"><h2>Bye week</h2>
     <label class="f"><span>Week</span><input id="g-week" inputmode="numeric" value="${esc(g.week != null ? g.week : "")}"></label>
@@ -677,7 +677,7 @@ function viewGame(save, s, idx) {
       <div class="kitrow"><div class="kitbig${cfg.sideView ? " wide" : ""}">${kitSvg(save, g.uni, "", true)}</div><div class="grow"><div style="font-weight:700">${esc(K.label(cfg, g.uni) || "Pick a uniform")}</div>
         <p class="note">${cfg.order.map(k => K.PART_NAMES[k]).join("-")}${cfg.order.includes("h") ? "" : ", " + esc(cfg.helmet).toLowerCase() + " helmet unless noted"}</p></div></div>
       ${pastKits(save).length ? `<h3>Worn before</h3><div class="kits">${pastKits(save).map((u, i) => `<button class="kitpick" data-act="kit-past" data-i="${i}" aria-pressed="${JSON.stringify(u) === JSON.stringify(g.uni)}">${kitSvg(save, u)}${esc(K.label(cfg, u))}</button>`).join("")}</div>` : ""}
-      ${(cfg.specials || []).length ? `<h3>Special kits</h3><div class="chips">${cfg.specials.map(sp => `<button class="fchip" data-act="kit-special" data-id="${esc(sp.id)}" aria-pressed="${g.uni && g.uni.special === sp.id}">${esc(sp.name)}</button>`).join("")}</div>` : ""}
+      ${(cfg.specials || []).length ? `<h3>Ready-made kits</h3><div class="chips">${cfg.specials.map(sp => `<button class="fchip" data-act="kit-special" data-id="${esc(sp.id)}" aria-pressed="${g.uni && g.uni.special === sp.id}">${esc(sp.name)}</button>`).join("")}</div>` : ""}
       <h3>Build</h3>${["h", "j", "p", "s"].map(part).join("")}
       <p class="note">New colours or helmets: Edit save › Uniform colours.</p>
     </div>
@@ -847,7 +847,7 @@ document.addEventListener("click", async e => {
       readGameForm(); const u = draft.g.uni = Object.assign({ h: save.uniforms.helmet }, draft.g.uni);
       delete u.special; delete u.note;
       u[el.dataset.part] = el.dataset.v;
-      if (el.dataset.part === "p" && !u.s) u.s = el.dataset.v;
+      if (el.dataset.part === "p" && !u.s) u.s = save.uniforms.socks || el.dataset.v;
       render(); break;
     }
     case "kit-special": { readGameForm(); const sp = save.uniforms.specials.find(x => x.id === el.dataset.id); draft.g.uni = Object.assign({}, sp.kit, { special: sp.id }); render(); break; }
