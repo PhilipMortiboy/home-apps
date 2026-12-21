@@ -16,7 +16,8 @@ self.addEventListener("fetch", e => {
     const cached = () => caches.match(e.request, { ignoreSearch: true });
     let res;
     try {
-      res = await fetch(e.request);
+      // "no-cache" asks the server every time; without it GitHub Pages files can be 10 minutes old.
+      res = await fetch(e.request.url, { cache: "no-cache" });
     } catch {
       return (await cached()) || Response.error();
     }

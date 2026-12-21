@@ -161,6 +161,10 @@ function load() {
   return { settings: { token: "", repo: "PhilipMortiboy/madden", branch: "main", path: "data" }, saves: {} };
 }
 let store = load();
+// Saves on a ready-made uniform set follow that set when the app updates it.
+function refreshKits() { Object.values(store.saves).forEach(s => { s.data.uniforms = K.current(s.data.uniforms); }); }
+refreshKits();
+function markCustom(cfg, part, name) { const c = cfg.custom = cfg.custom || {}; c[part] = (c[part] || []).filter(n => n !== name).concat(name); }
 function persist() {
   try { localStorage.setItem(KEY, JSON.stringify(store)); }
   catch (e) { toast("Couldn't save on this phone: storage is full"); }
@@ -231,7 +235,7 @@ async function sync() {
       const r = await put(id, s.sha);
       if (r === "conflict") { s.conflict = await fetchRemote(id); conflicts++; } else pushed++;
     }
-    persist();
+    refreshKits(); persist();
     syncState = conflicts ? { status: "err", msg: conflicts + " save" + (conflicts > 1 ? "s" : "") + " changed in both places" }
       : { status: "ok", msg: "Synced " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) };
     if (pulled) render();
@@ -243,7 +247,7 @@ async function resolve(id, keepMine) {
   const s = store.saves[id];
   if (!s.conflict) return;
   if (keepMine) { s.sha = s.conflict.sha; delete s.conflict; s.dirty = true; persist(); await sync(); }
-  else { s.data = s.conflict.data; s.sha = s.conflict.sha; s.dirty = false; delete s.conflict; persist(); }
+  else { s.data = s.conflict.data; s.sha = s.conflict.sha; s.dirty = false; delete s.conflict; refreshKits(); persist(); }
   render();
 }
 function syncLine() {
@@ -721,7 +725,7 @@ function viewEditSave(save) {
     <label class="f"><span>Usual helmet</span><select id="es-helmet">${Object.keys(cfg.helmets).map(h => `<option${h === cfg.helmet ? " selected" : ""}>${esc(h)}</option>`).join("")}</select></label>
     <div class="actions"><button class="btn" data-act="es-save">Save</button></div></div>
     <div class="card"><h2>Uniform set</h2>
-      <p class="note">Start from a ready-made set of colours, helmets and special kits. It replaces this save's uniform colours and helmets; logged games keep their uniform names.</p>
+      <p class="note">Start from a ready-made set of colours, helmets and special kits. It replaces this save's uniform colours and helmets; logged games keep their uniform names. When the app improves a set, saves using it get the update.</p>
       <label class="f"><span>Set</span><select id="es-set">${Object.keys(K.PRESETS).map(k => `<option value="${k}"${k === cfg.preset ? " selected" : ""}>${esc(PRESET_NAMES[k] || k)}</option>`).join("")}</select></label>
       <div class="actions"><button class="btn ghost" data-act="es-set">Use this set</button></div></div>
     <div class="card"><h2>Uniform colours</h2>
@@ -894,11 +898,11 @@ document.addEventListener("click", async e => {
     }
     case "pc-add": {
       const name = $("#pc-name").value.trim(); if (!name) { toast("Name the colour"); break; }
-      save.uniforms.palette[name] = { hex: $("#pc-hex").value.toUpperCase() }; done("Colour added"); break;
+      save.uniforms.palette[name] = { hex: $("#pc-hex").value.toUpperCase() }; markCustom(save.uniforms, "palette", name); done("Colour added"); break;
     }
     case "hc-add": {
       const name = $("#hc-name").value.trim(); if (!name) { toast("Name the helmet"); break; }
-      save.uniforms.helmets[name] = { base: $("#hc-base").value, accent: $("#hc-acc").value, logo: $("#hc-logo").value }; done("Helmet added"); break;
+      save.uniforms.helmets[name] = { base: $("#hc-base").value, accent: $("#hc-acc").value, logo: $("#hc-logo").value }; markCustom(save.uniforms, "helmets", name); done("Helmet added"); break;
     }
     case "save-del":
       if (!confirm("Delete " + save.team + " (" + save.title + ") from this phone?")) break;
@@ -932,7 +936,7 @@ document.addEventListener("click", async e => {
       if (!b || b.app !== "dynasty-log" || !Array.isArray(b.saves) || b.saves.some(x => !x.id || !Array.isArray(x.seasons))) { toast("That isn't a Dynasty Log backup"); break; }
       if (!confirm("Replace " + b.saves.map(x => x.team).join(", ") + " with the backup? It syncs to GitHub too.")) break;
       b.saves.forEach(d => { const old = store.saves[d.id]; store.saves[d.id] = { data: d, sha: old ? old.sha : null, dirty: true }; });
-      persist(); scheduleSync(); toast("Restored"); go([]); break;
+      refreshKits(); persist(); scheduleSync(); toast("Restored"); go([]); break;
     }
   }
 });

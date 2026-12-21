@@ -119,6 +119,24 @@
 
   const PRESETS = { jaguars: JAGS, oregon: OREGON, falcons: FALCONS };
 
+  // A save that uses a ready-made set stores a copy of it, so bring that copy up to date with the
+  // set as it is now. Kept from the save: shorthand order, usual helmet, and the colours and helmets
+  // the user added or changed (listed in cfg.custom). Pieces since dropped from the set stay too,
+  // because logged games may use them.
+  function current(cfg) {
+    const P = cfg && PRESETS[cfg.preset];
+    if (!P) return cfg;
+    const out = JSON.parse(JSON.stringify(P)), mine = cfg.custom || {};
+    ["palette", "helmets"].forEach(part => Object.keys(cfg[part] || {}).forEach(n => {
+      if (!out[part][n] || (mine[part] || []).includes(n)) out[part][n] = cfg[part][n];
+    }));
+    if (cfg.order) out.order = cfg.order;
+    if (out.helmets[cfg.helmet]) out.helmet = cfg.helmet;
+    out.preset = cfg.preset;
+    if (cfg.custom) out.custom = cfg.custom;
+    return out;
+  }
+
   function blankConfig(primary, secondary) {
     return {
       order: ["j", "p", "s"],
@@ -320,7 +338,7 @@
     return Object.keys(cfg.palette).filter(k => { const e = entry(cfg, k); return e && !e.hidden && (!e.parts || e.parts.includes(part)); });
   }
 
-  const api = { PRESETS, blankConfig, PART_NAMES, parseUni, label, svg, options, hex, entry, contrast, lum };
+  const api = { PRESETS, current, blankConfig, PART_NAMES, parseUni, label, svg, options, hex, entry, contrast, lum };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DL_KIT = api;
 })(this);
