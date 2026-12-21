@@ -98,12 +98,14 @@
   .tag { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: var(--acc-lt); color: var(--ink); white-space: nowrap; }
   .gl1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .game .tm { min-width: 38px; }
-  table.t { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+  table.t { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
   table.t th, table.t td { padding: 7px 6px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
   table.t th { font-size: 12px; color: var(--muted); font-weight: 700; position: sticky; top: 0; background: var(--card); }
   table.t th:first-child, table.t td:first-child { text-align: left; position: sticky; left: 0; background: var(--card); z-index: 1; }
   table.t tr.link { cursor: pointer; }
-  .scroll { overflow-x: auto; margin: 0 -16px; padding: 0 16px; -webkit-overflow-scrolling: touch; }
+  .scroll { overflow-x: auto; margin: 0 -16px; -webkit-overflow-scrolling: touch; }
+  .scroll table.t th:first-child, .scroll table.t td:first-child { padding-left: 16px; }
+  .scroll table.t th:last-child, .scroll table.t td:last-child { padding-right: 16px; }
   td.fix { color: var(--acc); font-weight: 700; }
   td.fix::after { content: "•"; font-size: 10px; vertical-align: super; margin-left: 1px; }
   .people { margin: 0; padding: 0; list-style: none; }
@@ -319,14 +321,15 @@ function peopleList(list, opts) {
 }
 
 // ---------- Router ----------
-let ui = { tab: {}, statCat: {}, edit: null };
+let ui = { tab: {}, statCat: {}, edit: null, tabsAt: {} };
 function route() { return location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent).filter(Boolean); }
 function go(path) { location.hash = "#/" + path.map(encodeURIComponent).join("/"); }
-window.addEventListener("hashchange", () => { ui.edit = null; render(); window.scrollTo(0, 0); });
+window.addEventListener("hashchange", () => { ui.edit = null; draft = null; render(); window.scrollTo(0, 0); });
 
 function render() {
   const r = route();
   const app = $("#app");
+  app.querySelectorAll("[data-keep]").forEach(el => { ui.tabsAt[el.dataset.keep] = el.scrollLeft; });
   try {
     if (r[0] === "settings") { setAccent(null); app.innerHTML = viewSettings(); }
     else if (r[0] === "new") { setAccent(null); app.innerHTML = viewNewSave(); }
@@ -336,7 +339,7 @@ function render() {
       else if (r[2] === "new") app.innerHTML = viewNewSeason(save);
       else if (r[2] && seasonOf(save, r[2])) {
         const s = seasonOf(save, r[2]);
-        if (r[3] === "g") app.innerHTML = viewGame(save, s, r[4]);
+        if (r[3] === "g") app.innerHTML = showsForm(save, s, r) ? editGame(save, s, r[4]) : viewGame(save, s, r[4]);
         else app.innerHTML = viewSeason(save, s);
       } else app.innerHTML = viewSave(save);
     } else { setAccent(null); app.innerHTML = viewHome(); }
@@ -395,12 +398,12 @@ function viewSave(save) {
 
 function tabsFor(save) {
   return save.game === "cfb"
-    ? [["games", "Games"], ["summary", "Summary"], ["stats", "Stats"], ["roster", "Roster"], ["transfers", "Transfers"], ["recruits", "Recruits"], ["leaving", "Drafted & left"], ["playoffs", "Playoffs"], ["top25", "Top 25"]]
-    : [["games", "Games"], ["summary", "Summary"], ["stats", "Stats"], ["roster", "Roster"], ["moves", "Free agency"], ["draft", "Draft"], ["playoffs", "Playoffs"]];
+    ? [["summary", "Summary"], ["games", "Games"], ["stats", "Stats"], ["roster", "Roster"], ["transfers", "Transfers"], ["recruits", "Recruits"], ["leaving", "Drafted & left"], ["playoffs", "Playoffs"], ["top25", "Top 25"]]
+    : [["summary", "Summary"], ["games", "Games"], ["stats", "Stats"], ["roster", "Roster"], ["moves", "Free agency"], ["draft", "Draft"], ["playoffs", "Playoffs"]];
 }
 function viewSeason(save, s) {
   const tabs = tabsFor(save);
-  const tab = ui.tab[save.id] && tabs.some(t => t[0] === ui.tab[save.id]) ? ui.tab[save.id] : "games";
+  const tab = ui.tab[save.id] && tabs.some(t => t[0] === ui.tab[save.id]) ? ui.tab[save.id] : tabs[0][0];
   const r = records(save, s);
   const ss = sortedSeasons(save), i = ss.indexOf(s);
   const prev = ss[i - 1], next = ss[i + 1];
@@ -410,7 +413,7 @@ function viewSeason(save, s) {
     <div class="row between" style="margin-bottom:10px"><div><h1 style="margin:0">${esc(s.year)}</h1><div class="muted">${esc(recordLine(save, s) || "No games yet")}${r.overridden ? ` <span class="badge">set by hand</span>` : ""}</div></div>
       <a class="btn" href="${base}${s.year}/g/new">+ Log game</a></div>
     ${conflictBanner(save.id)}
-    <div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button class="fchip" role="tab" aria-pressed="${k === tab}" data-act="tab" data-tab="${k}">${l}</button>`).join("")}</div>
+    <div class="tabs" data-keep="season" role="tablist">${tabs.map(([k, l]) => `<button class="fchip" role="tab" aria-pressed="${k === tab}" data-act="tab" data-tab="${k}">${l}</button>`).join("")}</div>
     ${sectionView(save, s, tab)}`;
 }
 
@@ -474,7 +477,7 @@ function gamesView(save, s) {
       <span class="res ${g.result || ""}">${esc(g.result || "")}</span>
       <span class="score">${g.us != null && g.them != null ? g.us + "–" + g.them : ""}</span></div>`;
   }).join("");
-  return `<div class="card">${rows}</div><p class="note">Tap a game to edit it.</p>`;
+  return `<div class="card">${rows}</div><p class="note">Tap a game to open it.</p>`;
 }
 
 function summaryView(save, s) {
@@ -523,7 +526,9 @@ function tableOf(s, cat) {
   (s.corrections || []).forEach(c => { if (c.table === cat && !cols.includes(c.stat)) cols.push(c.stat); });
   return { columns: cols, rows: [], virtual: true };
 }
-const statCats = s => Object.keys(s.stats || {}).concat((s.corrections || []).map(c => c.table)).filter((c, i, a) => a.indexOf(c) === i);
+const STAT_ORDER = ["passing", "rushing", "receiving", "blocking", "defense", "kicking"];
+const statRank = c => (STAT_ORDER.indexOf(c) + 1) || 99;
+const statCats = s => Object.keys(s.stats || {}).concat((s.corrections || []).map(c => c.table)).filter((c, i, a) => a.indexOf(c) === i).sort((a, b) => statRank(a) - statRank(b));
 function applied(s, cat) {
   const t = tableOf(s, cat);
   const fixes = (s.corrections || []).filter(c => c.table === cat);
@@ -551,7 +556,7 @@ function statsView(save, s) {
   const fixes = (s.corrections || []).filter(c => c.table === cat);
   const head = `<tr><th>Player</th>${t.columns.map(c => `<th>${esc(c)}</th>`).join("")}</tr>`;
   const body = t.rows.map(r => `<tr><td>${esc(r.name)} <span class="muted small">${esc(r.pos)}</span></td>${r.v.map((v, i) => r.fix[i] ? `<td class="fix" title="${esc(r.fix[i])}" data-act="fixinfo" data-info="${esc(r.name + " " + t.columns[i] + ": " + r.fix[i])}">${esc(v)}</td>` : `<td>${esc(v)}</td>`).join("")}</tr>`).join("");
-  return `<div class="tabs">${cats.map(c => `<button class="fchip" aria-pressed="${c === cat}" data-act="statcat" data-cat="${esc(c)}">${esc(c[0].toUpperCase() + c.slice(1))}</button>`).join("")}<button class="fchip" data-act="stat-new">+ Table</button></div>
+  return `<div class="tabs" data-keep="stats">${cats.map(c => `<button class="fchip" aria-pressed="${c === cat}" data-act="statcat" data-cat="${esc(c)}">${esc(c[0].toUpperCase() + c.slice(1))}</button>`).join("")}<button class="fchip" data-act="stat-new">+ Table</button></div>
     <div class="card"><div class="scroll"><table class="t"><thead>${head}</thead><tbody>${body}</tbody></table></div>
     ${tableOf(s, cat).virtual ? `<p class="note">No ${esc(cat)} screen imported yet: these rows come from your corrections.</p>` : ""}
     ${tableOf(s, cat).partial ? `<p class="note">Only part of this table was imported. Send the rest of the screens to fill it in.</p>` : ""}
@@ -642,33 +647,48 @@ function top25View(save, s) {
 
 // ----- Game form -----
 let draft = null; // the game being edited
+const gameKey = (save, s, idx) => save.id + "/" + s.year + "/" + idx;
+const hasResult = g => !!g && !g.bye && (!!g.result || (g.us != null && g.them != null));
+// A played game opens on its result; anything still to play opens on the form.
+const showsForm = (save, s, r) => r[5] === "edit" || !hasResult((s.games || [])[+r[4]]) || !!(draft && draft.key === gameKey(save, s, r[4]));
 function viewGame(save, s, idx) {
+  const g = s.games[+idx], cfg = save.uniforms, post = P.isPost(g);
+  const season = "#/s/" + encodeURIComponent(save.id) + "/" + s.year;
+  const venue = g.home === true ? "Home" : g.home === false ? "Away" : "Neutral";
+  const when = [g.week != null && !post ? "Week " + g.week : "", g.date || g.day, g.kick, venue].filter(Boolean).join(" · ");
+  const tags = [g.label, g.tag === "INT" ? "International" : g.tag, g.conf ? "Conference" : "", g.cfp ? "CFB Playoff" : ""].filter(Boolean).map(t => `<span class="tag">${esc(t)}</span>`).join(" ");
+  const side = (name, pts, rank, won) => `<div class="row" style="padding:8px 0">${chip(name)}<span class="grow" style="font-size:18px;font-weight:${won ? 700 : 500}">${rank ? `<span class="muted small">#${esc(rank)}</span> ` : ""}${esc(name)}</span><span style="font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums;font-weight:${won ? 800 : 500}">${pts != null ? esc(pts) : ""}</span></div>`;
+  const word = { W: "Win", L: "Loss", T: "Tie" }[g.result] || "";
+  const label = g.uni ? K.label(cfg, g.uni) : "";
+  return `<div class="top"><a class="back" href="${season}">‹ ${esc(s.year)}</a><a class="btn quiet" href="${season}/g/${idx}/edit">Edit</a></div>
+    <h1 style="margin-bottom:2px">${g.home === false ? "@" : "vs"} ${esc(g.opp)}</h1>
+    <p class="sub">${esc(when)}</p>
+    <div class="card">${word ? `<div class="res ${g.result}" style="width:auto;text-align:left">${word}</div>` : ""}
+      ${side(save.team, g.us, "", g.result === "W")}${side(g.opp, g.them, g.oppRank, g.result === "L")}
+      ${tags ? `<div style="margin-top:6px">${tags}</div>` : ""}</div>
+    <div class="card"><h2>Uniform</h2>${label ? `<div class="kitrow"><div class="kitbig${cfg.sideView ? " wide" : ""}">${kitSvg(save, g.uni, "", true)}</div><div class="grow" style="font-weight:700">${esc(label)}</div></div>` : `<p class="muted" style="margin:0">No uniform picked for this game.</p>`}</div>`;
+}
+function editGame(save, s, idx) {
   const isNew = idx === "new";
   const g0 = isNew ? null : (s.games || [])[+idx];
   if (!isNew && !g0) return `<a class="back" href="#/s/${encodeURIComponent(save.id)}/${s.year}">‹ ${esc(s.year)}</a><div class="card">That game isn't there any more.</div>`;
-  if (!draft || draft.key !== save.id + "/" + s.year + "/" + idx) {
+  if (!draft || draft.key !== gameKey(save, s, idx)) {
     const games = (s.games || []).filter(g => !g.bye);
     const lastWeek = (s.games || []).reduce((m, g) => g.week != null && g.week > m ? g.week : m, save.game === "cfb" ? -1 : 0);
-    draft = { key: save.id + "/" + s.year + "/" + idx, g: g0 ? clone(g0) : { week: lastWeek + 1, home: true, uni: games.length ? clone(games[games.length - 1].uni || { h: save.uniforms.helmet }) : { h: save.uniforms.helmet } } };
+    draft = { key: gameKey(save, s, idx), g: g0 ? clone(g0) : { week: lastWeek + 1, home: true, uni: games.length ? clone(games[games.length - 1].uni || { h: save.uniforms.helmet }) : { h: save.uniforms.helmet } } };
   }
   const g = draft.g, cfg = save.uniforms, cfb = save.game === "cfb";
   const tags = cfb ? ["Thu", "Fri", "INT"] : ["MNF", "TNF", "SNF", "INT", "WC", "DIV", "CONF", "SB"];
   const teamNames = T.names(save.game);
   const part = (k) => `<div style="margin:0 0 10px"><div class="small muted" style="font-weight:600;margin-bottom:4px">${K.PART_NAMES[k][0].toUpperCase() + K.PART_NAMES[k].slice(1)}</div>
     <div class="chips">${K.options(cfg, k).map(o => `<button class="fchip" data-act="kit-part" data-part="${k}" data-v="${esc(o)}" aria-pressed="${g.uni && g.uni[k] === o && !g.uni.special}"><span class="sw" style="background:${k === "h" ? K.hex(cfg, cfg.helmets[o].base) : swatch(cfg, o)}${k === "h" && cfg.helmets[o].accent ? `;box-shadow:inset -5px 0 0 ${K.hex(cfg, cfg.helmets[o].accent)}` : ""}"></span>${esc(o)}</button>`).join("")}</div></div>`;
-  const back = "#/s/" + encodeURIComponent(save.id) + "/" + s.year;
+  const seen = hasResult(g0);
+  const back = "#/s/" + encodeURIComponent(save.id) + "/" + s.year + (seen ? "/g/" + idx : "");
   if (g.bye) return `<a class="back" href="${back}">‹ ${esc(s.year)}</a><div class="card"><h2>Bye week</h2>
     <label class="f"><span>Week</span><input id="g-week" inputmode="numeric" value="${esc(g.week != null ? g.week : "")}"></label>
     <div class="actions"><button class="btn" data-act="g-save">Save</button><button class="btn danger" data-act="g-del">Delete</button></div></div>`;
-  return `<a class="back" href="${back}">‹ ${esc(s.year)}</a>
+  return `<a class="back" href="${back}">‹ ${seen ? "Game" : esc(s.year)}</a>
     <h1 style="margin-bottom:10px">${isNew ? "Log game" : "Edit game"}</h1>
-    <div class="card"><h2>Uniform</h2>
-      <div class="kitrow"><div class="kitbig${cfg.sideView ? " wide" : ""}">${kitSvg(save, g.uni, "", true)}</div><div class="grow"><div style="font-weight:700">${esc(K.label(cfg, g.uni) || "Pick a uniform")}</div>
-        <p class="note">${cfg.order.map(k => K.PART_NAMES[k]).join("-")}${cfg.order.includes("h") ? "" : ", " + esc(cfg.helmet).toLowerCase() + " helmet unless noted"}</p></div></div>
-      ${(cfg.specials || []).length ? `<h3>Ready-made kits</h3><div class="chips">${cfg.specials.map(sp => `<button class="fchip" data-act="kit-special" data-id="${esc(sp.id)}" aria-pressed="${g.uni && g.uni.special === sp.id}">${esc(sp.name)}</button>`).join("")}</div>` : ""}
-      <h3>Build</h3>${["h", "j", "p", "s"].map(part).join("")}
-      <p class="note">New colours or helmets: Edit save › Uniform colours.</p>
-    </div>
     <div class="card">
       <div class="two"><label class="f"><span>Week</span><input id="g-week" inputmode="numeric" value="${esc(g.week != null ? g.week : "")}"></label>
       <label class="f"><span>${cfb ? "Opp. rank" : "Kick-off"}</span>${cfb ? `<input id="g-rank" inputmode="numeric" value="${esc(g.oppRank || "")}" placeholder="#">` : `<input id="g-kick" value="${esc(g.kick || "")}" placeholder="1:00pm">`}</label></div>
@@ -682,6 +702,13 @@ function viewGame(save, s, idx) {
         ${cfb ? `<button class="fchip" data-act="g-conf" aria-pressed="${!!g.conf}">Conference</button><button class="fchip" data-act="g-cfp" aria-pressed="${!!g.cfp}">CFB Playoff</button>` : ""}</div>
       ${cfb ? `<div class="two"><label class="f"><span>Kick-off</span><input id="g-kick" value="${esc(g.kick || "")}" placeholder="3:30pm"></label>
         <label class="f"><span>Post-season label</span><input id="g-label" value="${esc(g.label || "")}" placeholder="Rose Bowl" list="labels"><datalist id="labels"><option value="Conf Champ"><option value="First Round"><option value="Rose Bowl"><option value="Orange Bowl"><option value="Sugar Bowl"><option value="Cotton Bowl"><option value="Peach Bowl"><option value="Fiesta Bowl"><option value="Citrus Bowl"><option value="Nat Champ"></datalist></label></div>` : ""}
+    </div>
+    <div class="card"><h2>Uniform</h2>
+      <div class="kitrow"><div class="kitbig${cfg.sideView ? " wide" : ""}">${kitSvg(save, g.uni, "", true)}</div><div class="grow"><div style="font-weight:700">${esc(K.label(cfg, g.uni) || "Pick a uniform")}</div>
+        <p class="note">${cfg.order.map(k => K.PART_NAMES[k]).join("-")}${cfg.order.includes("h") ? "" : ", " + esc(cfg.helmet).toLowerCase() + " helmet unless noted"}</p></div></div>
+      ${(cfg.specials || []).length ? `<h3>Ready-made kits</h3><div class="chips">${cfg.specials.map(sp => `<button class="fchip" data-act="kit-special" data-id="${esc(sp.id)}" aria-pressed="${g.uni && g.uni.special === sp.id}">${esc(sp.name)}</button>`).join("")}</div>` : ""}
+      <h3>Build</h3>${["h", "j", "p", "s"].map(part).join("")}
+      <p class="note">New colours or helmets: Edit save › Uniform colours.</p>
     </div>
     <div class="actions"><button class="btn" data-act="g-save">Save game</button><a class="btn ghost" href="${back}">Cancel</a>${isNew ? `<button class="btn quiet" data-act="g-bye">Add a bye week instead</button>` : `<button class="btn danger" data-act="g-del">Delete</button>`}</div>`;
 }
@@ -767,6 +794,14 @@ function viewSettings() {
 // ---------- Actions ----------
 function cur() { const r = route(); const save = getSave(r[1]); return { r, save, s: save && r[2] ? seasonOf(save, r[2]) : null }; }
 function after() {
+  document.querySelectorAll("[data-keep]").forEach(el => {
+    el.scrollLeft = ui.tabsAt[el.dataset.keep] || 0;
+    const on = el.querySelector('[aria-pressed="true"]');
+    if (!on) return;
+    const box = el.getBoundingClientRect(), b = on.getBoundingClientRect();
+    if (b.right > box.right - 16) el.scrollLeft += b.right - box.right + 16;
+    else if (b.left < box.left + 16) el.scrollLeft += b.left - box.left - 16;
+  });
   document.querySelectorAll("[data-go]").forEach(el => el.onclick = () => go(["s", route()[1], el.dataset.go]));
   document.querySelectorAll("[data-href]").forEach(el => el.onclick = () => { location.hash = el.dataset.href; });
 }
@@ -860,8 +895,9 @@ document.addEventListener("click", async e => {
       if (g.result && (g.us == null) !== (g.them == null)) { toast("Enter both scores, or neither"); break; }
       if (g.result === "W" && g.us < g.them || g.result === "L" && g.us > g.them) { toast("The score doesn't match " + (g.result === "W" ? "a win" : "a loss")); break; }
       s.games = s.games || [];
+      const toView = hasResult(s.games[+r[4]]) && hasResult(g);
       if (r[4] === "new") s.games.push(g); else s.games[+r[4]] = g;
-      draft = null; changed(save.id); toast("Game saved"); go(["s", save.id, String(s.year)]); break;
+      draft = null; changed(save.id); toast("Game saved"); go(["s", save.id, String(s.year)].concat(toView ? ["g", r[4]] : [])); break;
     }
     case "g-del":
       if (!confirm("Delete this game?")) break;
