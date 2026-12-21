@@ -290,6 +290,13 @@ function chip(name) {
   const t = T.team(name);
   return `<span class="tm" style="background:${t.c1};color:${K.contrast(t.c1)};border-color:${t.c2}" title="${esc(t.name)}">${esc(t.abbr)}</span>`;
 }
+// Chip dot for a colour; speckled ones get a few flecks so they don't look like plain white.
+function swatch(cfg, name) {
+  const e = K.entry(cfg, name), base = K.hex(cfg, name);
+  if (!e || !e.speckle) return base;
+  const f = K.hex(cfg, e.speckle);
+  return [[30, 28, 1.3], [66, 22, .9], [52, 52, 1.4], [22, 62, .9], [78, 58, 1.2], [44, 80, 1.1]].map(([x, y, r]) => `radial-gradient(circle at ${x}% ${y}%, ${f} ${r}px, transparent ${r + .4}px)`).join(",") + "," + base;
+}
 function kitSvg(save, uni, title, side) { return uni ? K.svg(save.uniforms, uni, { title, side }) : ""; }
 function setAccent(save) {
   const r = document.documentElement.style;
@@ -657,7 +664,7 @@ function viewGame(save, s, idx) {
   const tags = cfb ? ["Thu", "Fri", "INT"] : ["MNF", "TNF", "SNF", "INT", "WC", "DIV", "CONF", "SB"];
   const teamNames = T.names(save.game);
   const part = (k) => `<div style="margin:0 0 10px"><div class="small muted" style="font-weight:600;margin-bottom:4px">${K.PART_NAMES[k][0].toUpperCase() + K.PART_NAMES[k].slice(1)}</div>
-    <div class="chips">${K.options(cfg, k).map(o => `<button class="fchip" data-act="kit-part" data-part="${k}" data-v="${esc(o)}" aria-pressed="${g.uni && g.uni[k] === o && !g.uni.special}"><span class="sw" style="background:${k === "h" ? K.hex(cfg, cfg.helmets[o].base) : K.hex(cfg, o)}${k === "h" && cfg.helmets[o].accent ? `;box-shadow:inset -5px 0 0 ${K.hex(cfg, cfg.helmets[o].accent)}` : ""}"></span>${esc(o)}</button>`).join("")}</div></div>`;
+    <div class="chips">${K.options(cfg, k).map(o => `<button class="fchip" data-act="kit-part" data-part="${k}" data-v="${esc(o)}" aria-pressed="${g.uni && g.uni[k] === o && !g.uni.special}"><span class="sw" style="background:${k === "h" ? K.hex(cfg, cfg.helmets[o].base) : swatch(cfg, o)}${k === "h" && cfg.helmets[o].accent ? `;box-shadow:inset -5px 0 0 ${K.hex(cfg, cfg.helmets[o].accent)}` : ""}"></span>${esc(o)}</button>`).join("")}</div></div>`;
   const back = "#/s/" + encodeURIComponent(save.id) + "/" + s.year;
   if (g.bye) return `<a class="back" href="${back}">‹ ${esc(s.year)}</a><div class="card"><h2>Bye week</h2>
     <label class="f"><span>Week</span><input id="g-week" inputmode="numeric" value="${esc(g.week != null ? g.week : "")}"></label>
@@ -852,7 +859,7 @@ document.addEventListener("click", async e => {
       readGameForm(); const u = draft.g.uni = Object.assign({ h: save.uniforms.helmet }, draft.g.uni);
       delete u.special; delete u.note;
       u[el.dataset.part] = el.dataset.v;
-      if (el.dataset.part === "p" && !u.s) u.s = save.uniforms.socks || el.dataset.v;
+      if (el.dataset.part === "p" && !u.s) u.s = K.socksFor(save.uniforms, el.dataset.v);
       render(); break;
     }
     case "kit-special": { readGameForm(); const sp = save.uniforms.specials.find(x => x.id === el.dataset.id); draft.g.uni = Object.assign({}, sp.kit, { special: sp.id }); render(); break; }

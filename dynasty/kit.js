@@ -18,7 +18,9 @@
   //              numShadow? (offset shadow behind the number), side? (side panels),
   //              word?: [text, colour] (lettering above the number), fade? (jersey fades to this
   //              colour at the hem), hoops?: [[name, height]] (sock bands from the top),
-  //              stripe?: [names], pattern?, hidden? } }
+  //              stripe?: [names], pattern?, speckle? (paint-splatter colour on jersey and pants),
+  //              numSheen? (colour glinting across the number), sockDefault? (socks worn with these
+  //              pants unless picked), hidden? } }
   //   chipsFirst: { part: [names] } chips to show first for a part; the rest keep palette order
   //   specials: [{ id, name, aliases?, kit }]
 
@@ -77,6 +79,9 @@
       White: { hex: "#FFFFFF", num: "Green", trim: "Green", cuff: "none" },
       Black: { hex: "#141414", num: "Silver", outline: "Bright Green", outlineWidth: 3, trim: "Chrome", cuff: "none" },
       "White/Chrome": { hex: "#F4F5F6", num: "Silver", outline: "Black", trim: "Chrome", cuff: "none" },
+      Eggshell: { hex: "#F7F8F8", num: "Black", numSheen: "Sheen Green", outline: "Black", trim: "White", cuff: "none", yoke: "Silver", speckle: "Speckle", sockDefault: "Black", parts: ["j", "p"] },
+      "Sheen Green": { hex: "#5DBB3A", hidden: true },
+      Speckle: { hex: "#2B3029", hidden: true },
       Chrome: { hex: "#BFC5CB", hidden: true },
       Silver: { hex: "#D9DDE1", parts: ["p"] },
       Slate: { hex: "#3A4048", hidden: true },
@@ -193,6 +198,11 @@
     const find = n => pool.find(k => k.toLowerCase() === n.toLowerCase());
     return (prefix && find(prefix + " " + w)) || find(w) || w;
   }
+  // Socks to wear with these pants when none were picked.
+  function socksFor(cfg, pants) {
+    const e = entry(cfg, pants);
+    return (e && e.sockDefault) || cfg.socks || pants;
+  }
   function parseUni(cfg, text) {
     if (!text) return null;
     let t = String(text).trim();
@@ -212,7 +222,7 @@
     if (parts.length < 2) return { h: cfg.helmet, note: text };
     const kit = { h: cfg.helmet };
     cfg.order.forEach((k, i) => { if (parts[i]) kit[k] = partName(cfg, parts[i], k, note); });
-    if (!kit.s) kit.s = cfg.socks || kit.p;
+    if (!kit.s) kit.s = socksFor(cfg, kit.p);
     if (helmetNote) kit.h = partName(cfg, helmetNote, "h");
     // "Throwback" only stays as a note when the save has no throwback pieces to pick.
     if (note && !cfg.order.every(k => /^throwback /i.test(kit[k] || ""))) kit.note = note;
@@ -236,6 +246,18 @@
   }
 
   // ---- Drawing ----
+  // Irregular paint flecks over the whole kit, the same every time; clipped to the jersey or pants.
+  let flecks = "";
+  function speckles() {
+    if (flecks) return flecks;
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 620; i++) {
+      const x = 13 + rnd() * 74, y = 40 + rnd() * 100, r = 0.22 + 0.62 * Math.pow(rnd(), 3), n = 5, turn = rnd() * 6;
+      flecks += "M" + Array.from({ length: n }, (_, k) => { const a = turn + k * 2 * Math.PI / n, d = r * (0.55 + rnd() * 0.9); return (x + d * Math.cos(a)).toFixed(1) + " " + (y + d * Math.sin(a)).toFixed(1); }).join("L") + "Z";
+    }
+    return flecks;
+  }
   // Front-on helmet sitting on the collar: round shell, open face, cage facemask.
   function frontHelmet(fill, mask, edge, id, stripe, plate, widths) {
     const sw = stripe.map((_, i) => (widths && widths[i]) || 2.6), total = sw.reduce((a, b) => a + b, 0);
@@ -315,7 +337,7 @@
 
     const numAt = `x="50" y="86" text-anchor="middle" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="27"`;
     const numText = (J.numShadow ? `<text ${numAt.replace('x="50"', 'x="51.5"')} fill="${c(J.numShadow)}">10</text>` : "") + (outline2 ? `<text ${numAt} fill="${outline2}" stroke="${outline2}" stroke-width="4.4" stroke-linejoin="round">10</text>` : "") +
-      `<text ${numAt} fill="${num}" ${outline ? `stroke="${outline}" stroke-width="${J.outlineWidth || (outline2 ? 2 : 1.6)}" stroke-linejoin="round" paint-order="stroke"` : ""}>10</text>`;
+      `<text ${numAt} fill="${J.numSheen ? `url(#${id}n)` : num}" ${outline ? `stroke="${outline}" stroke-width="${J.outlineWidth || (outline2 ? 2 : 1.6)}" stroke-linejoin="round" paint-order="stroke"` : ""}>10</text>`;
     const word = J.word ? `<text x="50" y="63.5" text-anchor="middle" textLength="25" lengthAdjust="spacingAndGlyphs" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="10" fill="${c(J.word[1])}">${J.word[0]}</text>` : "";
     // Sleeve ends run (14,60)-(22,70) and (86,60)-(78,70); a cuff is a band 7 units up the sleeve.
     const cuffs = cuff ? `<path d="M14 60 L22 70 L26.6 64.7 L18.6 54.7 Z M86 60 L78 70 L73.4 64.7 L81.4 54.7 Z" fill="${cuff}"/>` : "";
@@ -324,12 +346,16 @@
     const fade = J.fade ? `<linearGradient id="${id}j" gradientUnits="userSpaceOnUse" x1="0" y1="62" x2="0" y2="95"><stop offset="0" stop-color="${jHex}"/><stop offset="1" stop-color="${c(J.fade)}"/></linearGradient>` : "";
     // Bands from the top of each sock, cut to the sock's own shape.
     const hoops = (S.hoops || []).reduce((a, [n, ht]) => ({ y: a.y + ht, out: a.out + [30, 55].map(x => `<rect x="${x + 0.5}" y="${a.y}" width="14" height="${ht}" fill="${c(n)}"/>`).join("") }), { y: 139.5, out: "" }).out;
+    const jShape = "M28 44 L40 40 Q50 47 60 40 L72 44 L86 60 L78 70 L72 64 L72 100 L28 100 L28 64 L22 70 L14 60 Z", pShape = "M29 100 L71 100 L72 139 L53 139 L50 112 L47 139 L28 139 Z";
+    const speck = (e, part, shape) => e.speckle ? `<clipPath id="${id}${part}k"><path d="${shape}"/></clipPath><path clip-path="url(#${id}${part}k)" d="${speckles()}" fill="${c(e.speckle)}"/>` : "";
+    const sheen = J.numSheen ? `<linearGradient id="${id}n" gradientUnits="userSpaceOnUse" x1="36" y1="66" x2="60" y2="90"><stop offset=".05" stop-color="${num}"/><stop offset=".32" stop-color="${c(J.numSheen)}"/><stop offset=".5" stop-color="${num}"/><stop offset=".72" stop-color="${c(J.numSheen)}"/><stop offset=".95" stop-color="${num}"/></linearGradient>` : "";
     const yokes = yoke ? `<path d="M40 40 L28 44 L17 56.5 L21.5 60 L31 50 L43 46 Z M60 40 L72 44 L83 56.5 L78.5 60 L69 50 L57 46 Z" fill="${yoke}"/>` : "";
 
     return `<svg viewBox="0 0 ${side ? 178 : 100} 172" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${(opts.title || label(cfg, kit)).replace(/"/g, "&quot;")}">
-  <defs>${chromeBase ? chromeGrad : ""}${shine}${pattern}${fade}</defs>
+  <defs>${chromeBase ? chromeGrad : ""}${shine}${pattern}${fade}${sheen}</defs>
   ${side ? `<g transform="translate(103 44) scale(1.17)">${sideHelmet(H, shellFill, hAcc, mask, edge, id, hStripe, hPlate)}</g>` : ""}
-  <path d="M28 44 L40 40 Q50 47 60 40 L72 44 L86 60 L78 70 L72 64 L72 100 L28 100 L28 64 L22 70 L14 60 Z" fill="${fade ? `url(#${id}j)` : jHex}" stroke="${edge}" stroke-width="1"/>
+  <path d="${jShape}" fill="${fade ? `url(#${id}j)` : jHex}" stroke="${edge}" stroke-width="1"/>
+  ${speck(J, "j", jShape)}
   ${sides}
   ${yokes}
   ${J.collar === "v" ? `<path d="M37.5 40.6 L62.5 40.6 L50 57 Z" fill="${trim}"/><path d="M42 40.6 L58 40.6 L50 51.2 Z" fill="${jHex}"/>` : `<path d="M38 40.6 L40 40 Q50 47 60 40 L62 40.6 Q50 54 38 40.6Z" fill="${trim}"/>`}
@@ -338,8 +364,9 @@
   ${cuffs}${cuffPiping}
   <g transform="translate(50 0) scale(1.12 1) translate(-50 0)">${frontHelmet(shellFill, mask, edge, id, hStripe, hPlate, H.stripeW)}</g>
   ${word}${numText}
-  <path d="M29 100 L71 100 L72 139 L53 139 L50 112 L47 139 L28 139 Z" fill="${pHex}" stroke="${edge}" stroke-width="1"/>
-  ${P.pattern ? `<path d="M29 100 L71 100 L72 139 L53 139 L50 112 L47 139 L28 139 Z" fill="url(#${id}p)"/>` : ""}
+  <path d="${pShape}" fill="${pHex}" stroke="${edge}" stroke-width="1"/>
+  ${P.pattern ? `<path d="${pShape}" fill="url(#${id}p)"/>` : ""}
+  ${speck(P, "p", pShape)}
   ${legStripe(29.5, 1)}${legStripe(69, -1)}
   <rect x="30" y="139" width="15" height="27" rx="2" fill="${sHex}" stroke="${edge}" stroke-width="1"/>
   <rect x="55" y="139" width="15" height="27" rx="2" fill="${sHex}" stroke="${edge}" stroke-width="1"/>
@@ -355,7 +382,7 @@
     return first.concat(all.filter(k => !first.includes(k)));
   }
 
-  const api = { PRESETS, current, blankConfig, PART_NAMES, parseUni, label, svg, options, hex, entry, contrast, lum };
+  const api = { PRESETS, current, blankConfig, PART_NAMES, socksFor, parseUni, label, svg, options, hex, entry, contrast, lum };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DL_KIT = api;
 })(this);
