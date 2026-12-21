@@ -52,6 +52,7 @@
   .btn:disabled { opacity: .5; }
   .back { display: inline-flex; align-items: center; min-height: 44px; color: var(--acc); text-decoration: none; font-weight: 600; margin-left: -4px; }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .icon-btn.gear { display: grid; place-items: center; flex: none; margin-right: -8px; }
   .icon-btn { min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--muted); font-size: 22px; cursor: pointer; border-radius: 12px; }
   input, select, textarea {
     font: 16px/1.4 inherit; color: var(--ink); background: #fff; border: 1px solid var(--line);
@@ -359,7 +360,7 @@ function viewHome() {
       ${store.saves[save.id].conflict ? `<div class="small" style="color:var(--warn);margin-top:6px">Needs a choice: changed in two places</div>` : ""}
     </a>`;
   }).join("");
-  return `<div class="top"><div><h1>Dynasty Log</h1><p class="sub">Madden and College Football saves</p></div><a class="icon-btn" href="#/settings" aria-label="Settings">⚙︎</a></div>
+  return `<div class="top"><div><h1>Dynasty Log</h1><p class="sub">Madden and College Football saves</p></div><a class="icon-btn gear" href="#/settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a></div>
     <div id="syncline">${syncLine()}</div>
     ${cards || `<div class="card empty">No saves yet.<br>${ghOk() ? "Sync to load saves from GitHub, or start a new one." : "Set up sync to load your saves from GitHub, or start a new one."}</div>`}
     <a class="btn ghost full" href="#/new">+ New save</a>`;
