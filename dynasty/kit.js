@@ -15,7 +15,8 @@
   //   palette:  { name: "#hex" | { hex, num?, outline?, outlineWidth?, outline2?, trim? (collar and cuffs),
   //              cuff? ("none" = plain sleeves), yoke? (shoulder colour), piping? (edge of collar and cuffs),
   //              collar? ("v"), sleeveEdge? (thin line at the sleeve ends), parts? (which chips offer it),
-  //              numShadow? (offset shadow behind the number), side? (side panels), fade? (jersey fades to this
+  //              numShadow? (offset shadow behind the number), side? (side panels),
+  //              word?: [text, colour] (lettering above the number), fade? (jersey fades to this
   //              colour at the hem), hoops?: [[name, height]] (sock bands from the top),
   //              stripe?: [names], pattern?, hidden? } }
   //   specials: [{ id, name, aliases?, kit }]
@@ -98,12 +99,12 @@
       Throwback: { base: "Throwback Red", logo: "plain", mask: "Grey", stripe: ["Gold", "White", "Black", "White", "Gold"], stripeW: [0.7, 2, 4.4, 2, 0.7], hidden: true },
     },
     palette: {
-      Black: { hex: "#17181A", num: "White", numShadow: "Red", trim: "Black", piping: "#5A5E63", cuff: "none", side: "Red", stripe: ["Red"] },
-      White: { hex: "#FFFFFF", num: "Black", numShadow: "Red", trim: "White", piping: "#9AA0A6", cuff: "none", side: "Red", stripe: ["Red"] },
+      Black: { hex: "#17181A", num: "White", numShadow: "Red", word: ["ATL", "Red"], trim: "Black", piping: "#5A5E63", cuff: "none", side: "Red", stripe: ["Red"] },
+      White: { hex: "#FFFFFF", num: "Black", numShadow: "Red", word: ["ATL", "Red"], trim: "White", piping: "#9AA0A6", cuff: "none", side: "Red", stripe: ["Red"] },
       Red: { hex: "#A71930", stripe: ["Black"], parts: ["p", "s"] },
       Grey: { hex: "#A5ACAF", hidden: true },
       Gold: { hex: "#D9A441", hidden: true },
-      Gradient: { hex: "#A71930", num: "White", numShadow: "Red", fade: "Black", trim: "Red", piping: "#6E0F1F", cuff: "none", side: "Red", hidden: true },
+      Gradient: { hex: "#A71930", num: "White", numShadow: "Red", word: ["ATL", "White"], fade: "Black", trim: "Red", piping: "#6E0F1F", cuff: "none", side: "Red", hidden: true },
       "Throwback Red": { hex: "#B5161F", hidden: true },
       "Throwback Black": { hex: "#17181A", num: "White", outline: "Throwback Red", outlineWidth: 2.4, trim: "Black", piping: "#5A5E63", cuff: "none", hidden: true },
       "Throwback White": { hex: "#FFFFFF", stripe: ["Black", "Throwback Red", "Black"], hoops: [["Black", 2], ["White", 1.5], ["Black", 1.5], ["Throwback Red", 4], ["Black", 1.5], ["White", 1.5], ["Black", 1.5]], hidden: true },
@@ -282,6 +283,7 @@
     const numAt = `x="50" y="86" text-anchor="middle" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="27"`;
     const numText = (J.numShadow ? `<text ${numAt.replace('x="50"', 'x="51.5"')} fill="${c(J.numShadow)}">10</text>` : "") + (outline2 ? `<text ${numAt} fill="${outline2}" stroke="${outline2}" stroke-width="4.4" stroke-linejoin="round">10</text>` : "") +
       `<text ${numAt} fill="${num}" ${outline ? `stroke="${outline}" stroke-width="${J.outlineWidth || (outline2 ? 2 : 1.6)}" stroke-linejoin="round" paint-order="stroke"` : ""}>10</text>`;
+    const word = J.word ? `<text x="50" y="63.5" text-anchor="middle" textLength="25" lengthAdjust="spacingAndGlyphs" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="10" fill="${c(J.word[1])}">${J.word[0]}</text>` : "";
     // Sleeve ends run (14,60)-(22,70) and (86,60)-(78,70); a cuff is a band 7 units up the sleeve.
     const cuffs = cuff ? `<path d="M14 60 L22 70 L26.6 64.7 L18.6 54.7 Z M86 60 L78 70 L73.4 64.7 L81.4 54.7 Z" fill="${cuff}"/>` : "";
     const cuffPiping = piping && cuff ? `<path d="M18.6 54.7 L26.6 64.7 M81.4 54.7 L73.4 64.7" stroke="${piping}" stroke-width="1.5"/>` : "";
@@ -302,7 +304,7 @@
   ${piping && J.collar !== "v" ? `<path d="M38 40.6 Q50 54 62 40.6" fill="none" stroke="${piping}" stroke-width="1.5"/>` : ""}
   ${cuffs}${cuffPiping}
   <g transform="translate(50 0) scale(1.12 1) translate(-50 0)">${frontHelmet(shellFill, mask, edge, id, hStripe, hPlate, H.stripeW)}</g>
-  ${numText}
+  ${word}${numText}
   <path d="M29 100 L71 100 L72 139 L53 139 L50 112 L47 139 L28 139 Z" fill="${/silver|chrome/i.test(kit && kit.p || "") ? `url(#${id}m)` : pHex}" stroke="${edge}" stroke-width="1"/>
   ${P.pattern ? `<path d="M29 100 L71 100 L72 139 L53 139 L50 112 L47 139 L28 139 Z" fill="url(#${id}p)"/>` : ""}
   ${legStripe(29.5, 1)}${legStripe(69, -1)}
