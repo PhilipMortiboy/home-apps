@@ -70,7 +70,7 @@
       "Chrome/Black": { base: "Chrome", accent: "Black", logo: "wings" },
       "Throwback Yellow": { base: "Throwback Yellow", accent: "Throwback Green", logo: "O", stripe: ["Throwback Green", "White", "Throwback Green"] },
       "Throwback Green": { base: "Throwback Green", accent: "Throwback Yellow", logo: "O" },
-      Nightmare: { base: "Nightmare Shell", accent: "Chrome", logo: "wings" },
+      Nightmare: { base: "Nightmare Grey", accent: "Nightmare Green", logo: "wings", mask: "Jet Black" },
       Heroes: { base: "Slate", accent: "Silver", logo: "wings", plate: ["Plate Blue", "Bright Green", "Yellow"] },
     },
     palette: {
@@ -98,7 +98,8 @@
       "Throwback White": { hex: "#FFFFFF", num: "Throwback Green", outline: "Throwback Yellow", outlineWidth: 3, trim: "Throwback Green", collar: "v", cuff: "none", parts: ["j"] },
       "Throwback Yellow": { hex: "#F4B80C", parts: ["p", "s"] },
       Nightmare: { hex: "#3C483F", num: "Volt", trim: "Black", cuff: "none" },
-      "Nightmare Shell": { hex: "#1E241F", hidden: true },
+      "Nightmare Grey": { hex: "#646D6A", hidden: true },
+      "Nightmare Green": { hex: "#145A33", hidden: true },
     },
     specials: [
       { id: "home", name: "Home", kit: { h: "Green/Yellow", j: "Green", p: "Green", s: "Green" } },
