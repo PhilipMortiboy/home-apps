@@ -100,7 +100,7 @@
       "Throwback Yellow": { hex: "#F4B80C", parts: ["p", "s"] },
       Nightmare: { hex: "#3C483F", num: "Volt", trim: "Black", cuff: "none" },
       "Nightmare Grey": { hex: "#474E4C", hidden: true },
-      "Nightmare Green": { hex: "#145A33", hidden: true },
+      "Nightmare Green": { hex: "#0B3F26", hidden: true },
     },
     specials: [
       { id: "home", name: "Home", kit: { h: "Green/Yellow", j: "Green", p: "Green", s: "Green" } },
@@ -305,7 +305,7 @@
     const widths = half.map((_, i) => 2 * (3.6 + 1.4 * i));
     const band = half.length ? `<g clip-path="url(#${id}c)" fill="none">${half.map((col, i) => [col, widths[i]]).reverse().map(([col, w]) => `<path d="${crown}" stroke="${col}" stroke-width="${w}"/>`).join("")}</g>` : "";
     // Chrome wings: a bright glint across the middle, falling to near black at the edges.
-    const wingGrad = H.accentChrome ? `<linearGradient id="${id}w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${mix(acc, "#000000", .55)}"/><stop offset=".38" stop-color="${acc}"/><stop offset=".52" stop-color="${mix(acc, "#FFFFFF", .55)}"/><stop offset=".64" stop-color="${acc}"/><stop offset="1" stop-color="${mix(acc, "#000000", .6)}"/></linearGradient>` : "";
+    const wingGrad = H.accentChrome ? `<linearGradient id="${id}w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${mix(acc, "#000000", .5)}"/><stop offset=".38" stop-color="${acc}"/><stop offset=".52" stop-color="${mix(acc, "#5FA07E", .6)}"/><stop offset=".64" stop-color="${acc}"/><stop offset="1" stop-color="${mix(acc, "#000000", .55)}"/></linearGradient>` : "";
     return `<defs><clipPath id="${id}c"><path d="${shell}"/></clipPath>${wingGrad}</defs>
     <path d="${shell}" fill="${fill}" stroke="${edge}" stroke-width="1"/>
     ${band}${decal}
