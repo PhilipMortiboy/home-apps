@@ -11,7 +11,8 @@
   //   socks:    sock colour used when the shorthand has none (default: same as the pants)
   //   helmets:  { name: { base, accent?, logo: "mark"|"wings"|"O"|"plain", mask?, stripe?: [names] (centre stripe),
   //              stripeW?: [front-view width of each stripe], hidden? (only in ready-made kits),
-  //              plate?: [names] (small coloured plate above the facemask) } }
+  //              plate?: [names] (small coloured plate above the facemask),
+  //              accentChrome? (the wings shine like chrome in their accent colour) } }
   //   palette:  { name: "#hex" | { hex, num?, outline?, outlineWidth?, outline2?, trim? (collar and cuffs),
   //              cuff? ("none" = plain sleeves), yoke? (shoulder colour), piping? (edge of collar and cuffs),
   //              collar? ("v"), sleeveEdge? (thin line at the sleeve ends), parts? (which chips offer it),
@@ -70,7 +71,7 @@
       "Chrome/Black": { base: "Chrome", accent: "Black", logo: "wings" },
       "Throwback Yellow": { base: "Throwback Yellow", accent: "Throwback Green", logo: "O", stripe: ["Throwback Green", "White", "Throwback Green"] },
       "Throwback Green": { base: "Throwback Green", accent: "Throwback Yellow", logo: "O" },
-      Nightmare: { base: "Nightmare Grey", accent: "Nightmare Green", logo: "wings", mask: "Jet Black" },
+      Nightmare: { base: "Nightmare Grey", accent: "Nightmare Green", accentChrome: true, logo: "wings", mask: "Jet Black" },
       Heroes: { base: "Slate", accent: "Silver", logo: "wings", plate: ["Plate Blue", "Bright Green", "Yellow"] },
     },
     palette: {
@@ -98,7 +99,7 @@
       "Throwback White": { hex: "#FFFFFF", num: "Throwback Green", outline: "Throwback Yellow", outlineWidth: 3, trim: "Throwback Green", collar: "v", cuff: "none", parts: ["j"] },
       "Throwback Yellow": { hex: "#F4B80C", parts: ["p", "s"] },
       Nightmare: { hex: "#3C483F", num: "Volt", trim: "Black", cuff: "none" },
-      "Nightmare Grey": { hex: "#646D6A", hidden: true },
+      "Nightmare Grey": { hex: "#474E4C", hidden: true },
       "Nightmare Green": { hex: "#145A33", hidden: true },
     },
     specials: [
@@ -180,6 +181,11 @@
   function hex(cfg, name, fallback) {
     const e = entry(cfg, name);
     return e ? e.hex : (fallback || "#9AA0A6");
+  }
+  function mix(a, b, t) {
+    const p = h => [1, 3, 5].map(i => parseInt(String(h).replace("#", "").slice(i - 1, i + 1), 16));
+    const x = p(a), y = p(b);
+    return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join("");
   }
   function lum(h) {
     const n = parseInt(String(h).replace("#", "").slice(0, 6), 16);
@@ -288,7 +294,7 @@
       // and back; the slits between them only open towards the tips. Traced from the reference
       // drawing (in its pixel space) and scaled onto this 64 x 48 shell.
       const wing = "M690 262 L687 240 L692 214 L705 190 L722 167 L742 148 L704 200 L738 158 L765 150 L716 214 L761 159 L784 162 L723 228 L779 171 L797 180 L728 240 L791 188 L798 210 L733 248 L791 217 L785 232 L735 252 L715 259 L700 266 Z";
-      decal = `<g clip-path="url(#${id}c)"><path transform="translate(14 1) scale(0.331) translate(-660 -137)" d="${wing}" fill="${acc}" stroke-linejoin="round"/></g>`;
+      decal = `<g clip-path="url(#${id}c)"><path transform="translate(14 1) scale(0.331) translate(-660 -137)" d="${wing}" fill="${H.accentChrome ? `url(#${id}w)` : acc}" stroke-linejoin="round"/></g>`;
     } else if (H.logo === "O") {
       decal = `<ellipse cx="38" cy="20" rx="8" ry="10" fill="none" stroke="${acc}" stroke-width="4"/>`;
     }
@@ -298,7 +304,9 @@
     const half = stripe.slice(Math.floor(stripe.length / 2)); // centre outwards
     const widths = half.map((_, i) => 2 * (3.6 + 1.4 * i));
     const band = half.length ? `<g clip-path="url(#${id}c)" fill="none">${half.map((col, i) => [col, widths[i]]).reverse().map(([col, w]) => `<path d="${crown}" stroke="${col}" stroke-width="${w}"/>`).join("")}</g>` : "";
-    return `<defs><clipPath id="${id}c"><path d="${shell}"/></clipPath></defs>
+    // Chrome wings: a bright glint across the middle, falling to near black at the edges.
+    const wingGrad = H.accentChrome ? `<linearGradient id="${id}w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${mix(acc, "#000000", .55)}"/><stop offset=".38" stop-color="${acc}"/><stop offset=".52" stop-color="${mix(acc, "#FFFFFF", .55)}"/><stop offset=".64" stop-color="${acc}"/><stop offset="1" stop-color="${mix(acc, "#000000", .6)}"/></linearGradient>` : "";
+    return `<defs><clipPath id="${id}c"><path d="${shell}"/></clipPath>${wingGrad}</defs>
     <path d="${shell}" fill="${fill}" stroke="${edge}" stroke-width="1"/>
     ${band}${decal}
     ${plate.length ? `<g clip-path="url(#${id}c)">${plate.map((col, i) => `<rect x="13" y="${13.2 + i * 6 / plate.length}" width="4.2" height="${6 / plate.length + 0.05}" fill="${col}"/>`).join("")}</g>` : ""}
