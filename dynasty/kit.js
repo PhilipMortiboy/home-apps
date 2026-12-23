@@ -149,8 +149,8 @@
       Throwback: { base: "Throwback Red", logo: "plain", mask: "Grey", stripe: ["Black", "White", "Black"], stripeW: [1.6, 1.4, 1.6], hidden: true },
     },
     palette: {
-      Red: { hex: "#A71930", num: "White", outline: "Black", word: ["FALCONS", "White"], trim: "Black", piping: "#9AA0A6", cuff: "none", parts: ["j", "s"] },
-      White: { hex: "#FFFFFF", num: "Red", outline: "Black", word: ["ATLANTA", "Black"], trim: "White", piping: "#9AA0A6", cuff: "none", stripe: ["Black", "Grey"] },
+      Red: { hex: "#A71930", num: "White", outline: "Black", trim: "Black", piping: "#9AA0A6", cuff: "none", parts: ["j", "s"] },
+      White: { hex: "#FFFFFF", num: "Red", outline: "Black", trim: "White", piping: "#9AA0A6", cuff: "none", stripe: ["Black", "Grey"] },
       Black: { hex: "#17181A", stripe: ["White", "Grey"], parts: ["p", "s"] },
       Grey: { hex: "#A5ACAF", hidden: true },
       "Throwback Red": { hex: "#B5161F", hidden: true },
