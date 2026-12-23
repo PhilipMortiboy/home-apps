@@ -140,7 +140,31 @@
     ],
   };
 
-  const PRESETS = { jaguars: JAGS, oregon: OREGON, falcons: FALCONS };
+  // The Falcons' 2026 set: red home, white road (worn with white pants), and a red-helmet throwback.
+  const FALCONS26 = {
+    order: ["j", "p", "s"],
+    helmet: "Black",
+    helmets: {
+      Black: { base: "Black", logo: "plain", mask: "Grey" },
+      Throwback: { base: "Throwback Red", logo: "plain", mask: "Grey", stripe: ["Black", "White", "Black"], stripeW: [1.6, 1.4, 1.6], hidden: true },
+    },
+    palette: {
+      Red: { hex: "#A71930", num: "White", outline: "Black", word: ["FALCONS", "White"], trim: "Black", piping: "#9AA0A6", cuff: "none", parts: ["j", "s"] },
+      White: { hex: "#FFFFFF", num: "Red", outline: "Black", word: ["ATLANTA", "Black"], trim: "White", piping: "#9AA0A6", cuff: "none", stripe: ["Black", "Grey"] },
+      Black: { hex: "#17181A", stripe: ["White", "Grey"], parts: ["p", "s"] },
+      Grey: { hex: "#A5ACAF", hidden: true },
+      "Throwback Red": { hex: "#B5161F", hidden: true },
+      "Throwback Black": { hex: "#17181A", num: "White", outline: "Throwback Red", outlineWidth: 2.4, trim: "Black", piping: "#5A5E63", cuff: "none", hidden: true },
+      "Throwback White": { hex: "#FFFFFF", stripe: ["Black", "Throwback Red", "Black"], hoops: [["Black", 2], ["White", 1.5], ["Black", 1.5], ["Throwback Red", 4], ["Black", 1.5], ["White", 1.5], ["Black", 1.5]], hidden: true },
+    },
+    specials: [
+      { id: "home", name: "Home", kit: { h: "Black", j: "Red", p: "White", s: "Red" } },
+      { id: "away", name: "Away", aliases: ["road"], kit: { h: "Black", j: "White", p: "White", s: "White" } },
+      { id: "throwback", name: "Throwback", aliases: ["throwbacks"], kit: { h: "Throwback", j: "Throwback Black", p: "Throwback White", s: "Throwback White" } },
+    ],
+  };
+
+  const PRESETS = { jaguars: JAGS, oregon: OREGON, falcons: FALCONS, falcons26: FALCONS26 };
 
   // A save that uses a ready-made set stores a copy of it, so bring that copy up to date with the
   // set as it is now. Kept from the save: shorthand order, usual helmet, and the colours and helmets

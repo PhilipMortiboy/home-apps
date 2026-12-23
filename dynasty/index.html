@@ -150,7 +150,7 @@ const KEY = "dynasty-log:v1"; // never rename: installed copies keep their data 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const clone = o => JSON.parse(JSON.stringify(o));
-const PRESET_NAMES = { jaguars: "Jaguars", oregon: "Oregon", falcons: "Falcons" };
+const PRESET_NAMES = { jaguars: "Jaguars", oregon: "Oregon", falcons: "Falcons (2024)", falcons26: "Falcons (2026)" };
 
 // ---------- Storage ----------
 // { settings: {token, repo, branch, path}, saves: { id: { data, sha, dirty, conflict?, synced? } } }
