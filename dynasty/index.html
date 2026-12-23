@@ -541,7 +541,7 @@ function applied(s, cat) {
     if (!row) { row = { name: c.name, pos: c.pos || "", v: columns.map(() => 0), fix: {}, added: true }; rows.push(row); }
     const before = +row.v[col] || 0;
     row.v[col] = c.op === "add" ? Math.round((before + c.value) * 10) / 10 : c.value;
-    row.fix[col] = (row.fix[col] ? row.fix[col] + "; " : "") + (c.op === "add" ? (c.value > 0 ? "+" : "") + c.value : "set to " + c.value) + (c.reason ? " (" + c.reason + ")" : "") + (c.op === "add" ? ", game had " + before : "");
+    row.fix[col] = (row.fix[col] ? row.fix[col] + "; " : "") + (c.op === "add" ? (c.value > 0 ? "+" : "") + c.value : "set to " + c.value) + (c.op === "add" ? ", game had " + before : "");
   });
   return { columns, rows };
 }
@@ -562,8 +562,8 @@ function statsView(save, s) {
     ${tableOf(s, cat).partial ? `<p class="note">Only part of this table was imported. Send the rest of the screens to fill it in.</p>` : ""}
     <div class="actions"><button class="btn quiet" data-act="stat-edit">Edit table</button></div></div>
     <div class="card"><div class="row between"><h2>Corrections</h2><button class="btn quiet" data-act="fix-new">+ Add</button></div>
-    <p class="note">Fixes for stats the game got wrong. They stay when the table is imported again. Corrected cells are marked •.</p>
-    ${fixes.length ? `<ul class="people">${fixes.map(c => { const i = s.corrections.indexOf(c); return `<li><span class="grow"><b>${esc(c.name)}</b> ${esc(c.stat)} ${c.op === "add" ? (c.value > 0 ? "+" : "") + esc(c.value) : "= " + esc(c.value)}<div class="muted small">${esc(c.reason || "")}</div></span><button class="btn quiet" data-act="fix-del" data-i="${i}" aria-label="Remove">✕</button></li>`; }).join("")}</ul>` : `<p class="muted small">None for this table.</p>`}</div>`;
+    <p class="note">Fixes for stats the game got wrong. They stay when the table is imported again. Corrected cells are marked •. Tap a correction to edit it.</p>
+    ${fixes.length ? `<ul class="people">${fixes.map(c => { const i = s.corrections.indexOf(c); return `<li><span class="grow" style="cursor:pointer" data-act="fix-edit" data-i="${i}"><b>${esc(c.name)}</b> ${esc(c.stat)} ${c.op === "add" ? (c.value > 0 ? "+" : "") + esc(c.value) : "= " + esc(c.value)}</span><button class="btn quiet" data-act="fix-del" data-i="${i}" aria-label="Remove">✕</button></li>`; }).join("")}</ul>` : `<p class="muted small">None for this table.</p>`}</div>`;
 }
 function statsEdit(save, s) {
   const cat = ui.statCat[save.id] && statCats(s).includes(ui.statCat[save.id]) ? ui.statCat[save.id] : null;
@@ -592,16 +592,18 @@ function parseStatText(text) {
 }
 function fixEdit(save, s) {
   const cat = ui.statCat[save.id] && statCats(s).includes(ui.statCat[save.id]) ? ui.statCat[save.id] : statCats(s)[0];
-  const t = tableOf(s, cat);
-  const isSack = t.columns.includes("SACK");
-  return `<div class="card"><h2>Add a correction · ${esc(cat)}</h2>
-    <label class="f"><span>Player</span><input id="fx-name" list="fx-players" placeholder="Hunter" autocapitalize="words"><datalist id="fx-players">${t.rows.map(r => `<option value="${esc(r.name)}">`).join("")}</datalist></label>
-    <div class="two"><label class="f"><span>Position</span><input id="fx-pos" placeholder="CB" autocapitalize="characters"></label>
-    <label class="f"><span>Stat</span><select id="fx-stat">${t.columns.map(c => `<option${isSack && c === "SACK" ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label></div>
-    <div class="seg" style="margin-bottom:12px"><button data-act="fx-op" data-op="add" aria-pressed="true">Add / subtract</button><button data-act="fx-op" data-op="set" aria-pressed="false">Set to</button></div>
-    <label class="f"><span>Value (use − for minus sacks)</span><input id="fx-val" inputmode="decimal" placeholder="-1"></label>
-    <label class="f"><span>Reason</span><input id="fx-reason" placeholder="Sacks the game credited wrongly"></label>
-    <div class="actions"><button class="btn" data-act="fix-save" data-cat="${esc(cat)}">Add correction</button><button class="btn ghost" data-act="ed-cancel">Cancel</button></div></div>`;
+  const t = applied(s, cat);
+  // Editing an existing correction fills the form with it.
+  const c = ui.fixI != null && (s.corrections || [])[ui.fixI];
+  const op = c ? c.op : ui.fixOp || "add";
+  const stat = c ? c.stat : t.columns.includes("SACK") ? "SACK" : t.columns[0];
+  return `<div class="card"><h2>${c ? "Edit correction" : "Add a correction"} · ${esc(cat)}</h2>
+    <label class="f"><span>Player</span><input id="fx-name" list="fx-players" placeholder="Hunter" autocapitalize="words" value="${c ? esc(c.name) : ""}"><datalist id="fx-players">${t.rows.map(r => `<option value="${esc(r.name)}">`).join("")}</datalist></label>
+    <div class="two"><label class="f"><span>Position</span><input id="fx-pos" placeholder="CB" autocapitalize="characters" value="${c ? esc(c.pos || "") : ""}"></label>
+    <label class="f"><span>Stat</span><select id="fx-stat">${t.columns.map(col => `<option${col === stat ? " selected" : ""}>${esc(col)}</option>`).join("")}</select></label></div>
+    <div class="seg" style="margin-bottom:12px"><button data-act="fx-op" data-op="add" aria-pressed="${op === "add"}">Add / subtract</button><button data-act="fx-op" data-op="set" aria-pressed="${op === "set"}">Set to</button></div>
+    <label class="f"><span>Value (use − for minus sacks)</span><input id="fx-val" inputmode="decimal" placeholder="-1" value="${c ? esc(c.value) : ""}"></label>
+    <div class="actions"><button class="btn" data-act="fix-save" data-cat="${esc(cat)}">${c ? "Save" : "Add correction"}</button><button class="btn ghost" data-act="ed-cancel">Cancel</button>${c ? `<button class="btn danger" data-act="fix-del" data-i="${ui.fixI}">Delete</button>` : ""}</div></div>`;
 }
 
 function rosterView(save, s) {
@@ -858,16 +860,19 @@ document.addEventListener("click", async e => {
     case "stat-del":
       if (!confirm("Delete the " + el.dataset.cat + " table? Its corrections stay.")) break;
       delete s.stats[el.dataset.cat]; ui.edit = null; done(); break;
-    case "fix-new": ui.edit = "fix"; ui.fixOp = "add"; render(); break;
+    case "fix-new": ui.edit = "fix"; ui.fixOp = "add"; ui.fixI = null; render(); break;
+    case "fix-edit": ui.edit = "fix"; ui.fixI = +el.dataset.i; ui.fixOp = s.corrections[ui.fixI].op; render(); break;
     case "fx-op": ui.fixOp = el.dataset.op; el.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === el)); break;
     case "fix-save": {
       const name = $("#fx-name").value.trim(), value = parseFloat($("#fx-val").value.replace("−", "-"));
       if (!name || isNaN(value)) { toast("Enter a player and a number"); break; }
-      const c = { table: el.dataset.cat, name, pos: $("#fx-pos").value.trim().toUpperCase() || undefined, stat: $("#fx-stat").value, op: ui.fixOp || "add", value, reason: $("#fx-reason").value.trim() || undefined };
+      const c = { table: el.dataset.cat, name, pos: $("#fx-pos").value.trim().toUpperCase() || undefined, stat: $("#fx-stat").value, op: ui.fixOp || "add", value };
       Object.keys(c).forEach(k => c[k] === undefined && delete c[k]);
-      (s.corrections = s.corrections || []).push(c); ui.edit = null; done("Correction added"); break;
+      s.corrections = s.corrections || [];
+      if (ui.fixI != null && s.corrections[ui.fixI]) { s.corrections[ui.fixI] = c; ui.fixI = null; ui.edit = null; done("Correction saved"); break; }
+      s.corrections.push(c); ui.edit = null; done("Correction added"); break;
     }
-    case "fix-del": s.corrections.splice(+el.dataset.i, 1); if (!s.corrections.length) delete s.corrections; done(); break;
+    case "fix-del": s.corrections.splice(+el.dataset.i, 1); if (!s.corrections.length) delete s.corrections; ui.fixI = null; ui.edit = null; done(); break;
 
     // game form
     case "g-home": readGameForm(); draft.g.home = JSON.parse(el.dataset.v); render(); break;
