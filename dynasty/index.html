@@ -164,8 +164,8 @@ function refreshKits() { Object.values(store.saves).forEach(s => { s.data.unifor
 refreshKits();
 function markCustom(cfg, part, name) { const c = cfg.custom = cfg.custom || {}; c[part] = (c[part] || []).filter(n => n !== name).concat(name); }
 function persist() {
-  try { localStorage.setItem(KEY, JSON.stringify(store)); }
-  catch (e) { toast("Couldn't save on this phone: storage is full"); }
+  try { localStorage.setItem(KEY, JSON.stringify(store)); return true; }
+  catch (e) { toast("Couldn't save on this phone: storage is full"); return false; }
 }
 const saveList = () => Object.values(store.saves).map(s => s.data).sort((a, b) => (a.title || "").localeCompare(b.title || ""));
 const getSave = id => store.saves[id] && store.saves[id].data;
@@ -247,6 +247,46 @@ async function resolve(id, keepMine) {
   if (keepMine) { s.sha = s.conflict.sha; delete s.conflict; s.dirty = true; persist(); await sync(); }
   else { s.data = s.conflict.data; s.sha = s.conflict.sha; s.dirty = false; delete s.conflict; refreshKits(); persist(); }
   render();
+}
+
+// ---------- Backup ----------
+const backupText = () => JSON.stringify({ app: "dynasty-log", savedAt: new Date().toISOString(), saves: saveList() });
+const names = list => list.map(d => (d.title || d.id) + (d.team ? " (" + d.team + ")" : "")).join(", ");
+function readBackup(text) {
+  let b; try { b = JSON.parse(text); } catch (e) { return null; }
+  const ok = b && b.app === "dynasty-log" && Array.isArray(b.saves) && b.saves.length &&
+    b.saves.every(d => d && /^[\w-]+$/.test(d.id) && Array.isArray(d.seasons)) && new Set(b.saves.map(d => d.id)).size === b.saves.length;
+  return ok ? b : null;
+}
+let restoring = false;
+async function restoreBackup(text) {
+  const b = readBackup(text);
+  if (!b) { toast("That isn't a Dynasty Log backup"); return; }
+  if (restoring) return;
+  restoring = true;
+  try {
+    // Sync first: this phone's unsent changes reach GitHub, and the backup is compared with the newest saves.
+    if (ghOk()) {
+      toast("Syncing before the restore…");
+      while (syncing) await new Promise(done => setTimeout(done, 100));
+      await sync();
+    }
+    const changes = b.saves.filter(d => { const s = getSave(d.id); return !s || toJson(s) !== toJson(d); });
+    if (!changes.length) { toast("Your saves already match this backup"); render(); return; }
+    const replaced = changes.filter(d => getSave(d.id)), added = changes.filter(d => !getSave(d.id));
+    const when = b.savedAt && !isNaN(new Date(b.savedAt)) ? " from " + new Date(b.savedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "";
+    const lines = ["Restore the backup" + when + "?"];
+    if (replaced.length) lines.push("Replaces: " + names(replaced) + ". Anything you or Claude added to " + (replaced.length > 1 ? "them" : "it") + " since the backup is removed.");
+    if (added.length) lines.push("Adds: " + names(added) + ".");
+    if (ghOk()) lines.push(syncState.status === "ok" ? "GitHub is updated too." : "If GitHub has newer saves, you'll be asked which to keep.");
+    if (!confirm(lines.join("\n\n"))) { toast("Nothing restored"); render(); return; }
+    const before = store.saves;
+    store.saves = Object.assign({}, before);
+    changes.forEach(d => { const old = before[d.id]; store.saves[d.id] = { data: d, sha: old ? old.sha : null, dirty: true }; });
+    refreshKits();
+    if (!persist()) { store.saves = before; render(); return; }
+    scheduleSync(); toast("Restored"); go([]);
+  } finally { restoring = false; }
 }
 function syncLine() {
   const pending = Object.values(store.saves).some(s => s.dirty);
@@ -787,8 +827,10 @@ function viewSettings() {
       <div class="actions"><button class="btn" data-act="st-save">Save and sync</button></div>
       <div id="syncline">${syncLine()}</div></div>
     <div class="card"><h2>Backup</h2>
-      <p class="note">A copy of every save as text, for safe keeping outside GitHub.</p>
-      <div class="actions"><button class="btn ghost" data-act="bk-copy">Copy backup</button><button class="btn ghost" data-act="bk-show">Restore a backup</button></div>
+      <p class="note">A copy of every save, for safe keeping outside GitHub. Your token isn't included.</p>
+      <div class="actions"><button class="btn" data-act="bk-save">Save backup file</button><button class="btn" data-act="bk-file">Restore backup file</button></div>
+      <input id="bk-pick" type="file" accept=".json,application/json" class="hidden" aria-label="Backup file">
+      <div class="actions"><button class="btn ghost" data-act="bk-copy">Copy as text</button><button class="btn ghost" data-act="bk-show">Restore from text</button></div>
       <div id="bk-area" class="hidden" style="margin-top:10px"><textarea id="bk-text" placeholder="Paste a backup here"></textarea><div class="actions"><button class="btn" data-act="bk-restore">Restore</button></div></div></div>
     <p class="note" style="text-align:center">Dynasty Log · data stays in your repo and on this phone</p>`;
 }
@@ -961,22 +1003,51 @@ document.addEventListener("click", async e => {
       st.branch = $("#st-branch").value.trim() || "main"; st.path = $("#st-path").value.trim().replace(/^\/|\/$/g, "");
       persist(); toast("Saved"); await sync(); render(); break;
     }
+    case "bk-save": {
+      const d = new Date(), two = n => String(n).padStart(2, "0");
+      const result = await Backup.saveFile(`dynasty-log-backup-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}.json`, backupText());
+      if (result === "shared") toast("Backup file saved");
+      else if (result === "downloaded") toast("Backup file downloaded");
+      else if (result === "failed") toast("Couldn't save the file. Try Copy as text");
+      break;
+    }
+    case "bk-file": $("#bk-pick").click(); break;
     case "bk-copy": {
-      const text = JSON.stringify({ app: "dynasty-log", saves: saveList() });
+      const text = backupText();
       try { await navigator.clipboard.writeText(text); toast("Backup copied"); }
       catch (err) { $("#bk-area").classList.remove("hidden"); $("#bk-text").value = text; $("#bk-text").select(); toast("Select all and copy"); }
       break;
     }
     case "bk-show": $("#bk-area").classList.remove("hidden"); $("#bk-text").value = ""; $("#bk-text").focus(); break;
-    case "bk-restore": {
-      let b; try { b = JSON.parse($("#bk-text").value); } catch (err) { toast("That isn't a Dynasty Log backup"); break; }
-      if (!b || b.app !== "dynasty-log" || !Array.isArray(b.saves) || b.saves.some(x => !x.id || !Array.isArray(x.seasons))) { toast("That isn't a Dynasty Log backup"); break; }
-      if (!confirm("Replace " + b.saves.map(x => x.team).join(", ") + " with the backup? It syncs to GitHub too.")) break;
-      b.saves.forEach(d => { const old = store.saves[d.id]; store.saves[d.id] = { data: d, sha: old ? old.sha : null, dirty: true }; });
-      refreshKits(); persist(); scheduleSync(); toast("Restored"); go([]); break;
-    }
+    case "bk-restore": await restoreBackup($("#bk-text").value); break;
   }
 });
+
+// The settings page is redrawn, so listen on the document.
+document.addEventListener("change", async e => {
+  if (e.target.id !== "bk-pick") return;
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  let text; try { text = await f.text(); } catch (err) { toast("Couldn't read that file"); return; }
+  await restoreBackup(text);
+});
+
+// Same as packages/backup in the apps repository.
+const Backup = {
+  /** Offers a JSON file through the share sheet, or downloads it: "shared", "downloaded", "cancelled" or "failed". */
+  async saveFile(name, text) {
+    const file = new File([text], name, { type: "application/json" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return "shared"; }
+      catch (err) { return err.name === "AbortError" ? "cancelled" : "failed"; }
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    return "downloaded";
+  },
+};
 
 render();
 if (ghOk()) sync();
