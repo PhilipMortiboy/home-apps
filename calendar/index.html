@@ -33,8 +33,25 @@
   --today: #2A2140;
   --empty-text: #6E6685;
 }
+/* Plain card look. The app sets its colours in :root before this and its own rules after it. */
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
+header { display: flex; align-items: center; gap: 12px; margin: 8px 0 16px; }
+header img { width: 48px; height: 48px; border-radius: 12px; }
+header .icon-btn { margin-left: auto; margin-right: -8px; }
+.icon-btn { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: none; background: none; border-radius: 50%; color: var(--muted); }
+.back { border: none; background: none; padding: 8px 0; min-height: 44px; color: var(--muted); font-weight: 600; }
+h1 { font-size: 22px; margin: 0; line-height: 1.2; font-weight: 600; }
+.tagline { margin: 0; font-size: 13px; color: var(--muted); }
+h2 { font-size: 17px; margin: 0 0 12px; font-weight: 600; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+button, .btn {
+  font: inherit; font-size: 15px; border-radius: 10px; padding: 10px 14px; min-height: 44px;
+  border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer;
+}
+button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; width: 100%; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+/* Page layout, fact boxes, settings rows and a month calendar. Goes after base.css. */
 body {
   margin: 0;
   background: var(--bg);
@@ -43,43 +60,13 @@ body {
   padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
 }
 main { max-width: 520px; margin: 0 auto; padding: 16px; }
-header { display: flex; align-items: center; gap: 12px; margin: 8px 0 16px; }
-header img { width: 48px; height: 48px; border-radius: 12px; }
-header .icon-btn { margin-left: auto; margin-right: -8px; }
-.icon-btn { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: none; background: none; border-radius: 50%; color: var(--muted); }
-.back { border: none; background: none; padding: 8px 0; min-height: 44px; color: var(--muted); font-weight: 600; }
 .view-title { font-size: 24px; margin: 4px 0 16px; }
-.note a { color: inherit; }
-.method p { margin: 0 0 12px; }
-.method .sum { background: var(--bg); border-radius: 12px; padding: 10px 12px; }
-h1 { font-size: 22px; margin: 0; line-height: 1.2; font-weight: 600; }
-.tagline { margin: 0; font-size: 13px; color: var(--muted); }
-h2 { font-size: 17px; margin: 0 0 12px; font-weight: 600; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
 .big { font-size: 26px; font-weight: 600; line-height: 1.2; margin: 0; }
 .sub { margin: 4px 0 0; color: var(--muted); }
 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
 .fact { background: var(--bg); border-radius: 12px; padding: 10px 12px; }
 .fact .label { font-size: 13px; color: var(--muted); }
 .fact .value { font-weight: 600; }
-.phase-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 14px; font-weight: 600; margin-top: 8px; }
-button, .btn {
-  font: inherit; font-size: 15px; border-radius: 10px; padding: 10px 14px; min-height: 44px;
-  border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer;
-}
-button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; width: 100%; }
-button.link { border: none; background: none; color: var(--muted); padding: 4px 8px; min-height: 0; }
-input[type=date], input[type=number], textarea {
-  font: inherit; font-size: 16px; color: var(--text); background: var(--bg);
-  border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-height: 44px;
-}
-input[type=number] { width: 80px; }
-.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.row > input[type=date] { flex: 1; min-width: 0; }
-.error { color: var(--danger); font-size: 14px; margin: 6px 0 0; min-height: 0; }
-.log { list-style: none; margin: 12px 0 0; padding: 0; }
-.log li { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
-.log .gap { color: var(--muted); font-size: 14px; }
 .setting { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
 .setting:first-of-type { border-top: none; }
 .setting .hint { display: block; font-size: 13px; color: var(--muted); }
@@ -87,9 +74,26 @@ input[type=number] { width: 80px; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .sw { width: 14px; height: 14px; border-radius: 4px; display: inline-block; position: relative; }
 .month { margin-bottom: 20px; }
-.month h3 { font-size: 15px; margin: 0 0 8px; font-weight: 600; }
 .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .dow { font-size: 12px; color: var(--muted); text-align: center; }
+.day.today span { background: var(--today); color: #FFFFFF; font-weight: 700; border-radius: 50%; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; }
+.note { font-size: 13px; color: var(--muted); text-align: center; margin: 8px 0 24px; }
+.note a { color: inherit; }
+.method p { margin: 0 0 12px; }
+.method .sum { background: var(--bg); border-radius: 12px; padding: 10px 12px; }
+.phase-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 14px; font-weight: 600; margin-top: 8px; }
+button.link { border: none; background: none; color: var(--muted); padding: 4px 8px; min-height: 0; }
+input[type=date], input[type=number], textarea {
+  font: inherit; font-size: 16px; color: var(--text); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-height: 44px;
+}
+input[type=number] { width: 80px; }
+.row > input[type=date] { flex: 1; min-width: 0; }
+.error { color: var(--danger); font-size: 14px; margin: 6px 0 0; min-height: 0; }
+.log { list-style: none; margin: 12px 0 0; padding: 0; }
+.log li { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.log .gap { color: var(--muted); font-size: 14px; }
+.month h3 { font-size: 15px; margin: 0 0 8px; font-weight: 600; }
 .day {
   position: relative; aspect-ratio: 1; border-radius: 8px; display: flex; align-items: center; justify-content: center;
   font-size: 14px; color: var(--empty-text);
@@ -104,13 +108,11 @@ input[type=number] { width: 80px; }
 .day.fertile { box-shadow: inset 0 0 0 3.5px var(--mark); }
 .day.peak::after { content: ""; position: absolute; bottom: 5px; left: 50%; margin-left: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--mark); }
 .day.pms::before { content: ""; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--pms); }
-.day.today span { background: var(--today); color: #FFFFFF; font-weight: 700; border-radius: 50%; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; }
 .toggles { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; font-size: 13px; color: var(--muted); }
 .toggles button { min-height: 36px; padding: 6px 12px; font-size: 14px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
 .toggles button[aria-pressed="true"] { color: var(--text); border-color: var(--accent); font-weight: 600; }
 .toggles button[aria-pressed="true"]::before { content: "✓"; }
 .day.logged { font-weight: 700; text-decoration: underline; }
-.note { font-size: 13px; color: var(--muted); text-align: center; margin: 8px 0 24px; }
 textarea { width: 100%; min-height: 90px; font-size: 13px; margin-top: 8px; }
 .hidden, .legend span.hidden { display: none; }
 </style>
@@ -192,7 +194,7 @@ textarea { width: 100%; min-height: 90px; font-size: 13px; margin-top: 8px; }
       </div>
       <p class="sub" id="backup-msg" role="status"></p>
       <div id="restore-box" class="hidden">
-        <textarea id="restore-text" placeholder='{"starts":["2026-10-02"]}' aria-label="Backup text"></textarea>
+        <textarea id="restore-text" placeholder="{&quot;starts&quot;:[&quot;2026-10-02&quot;]}" aria-label="Backup text"></textarea>
         <button id="do-restore" style="margin-top:8px">Restore</button>
         <p class="error" id="restore-error" role="alert"></p>
       </div>
@@ -617,12 +619,30 @@ function onSettingChange() {
 ["cycle-len", "period-len", "pms-days"].forEach(id => $(id).addEventListener("change", onSettingChange));
 
 // ---------- backup ----------
+// Backup helpers. The app decides what a backup holds and checks it before restoring.
+const Backup = {
+  /** Copies text to the clipboard. False means the phone didn't allow it, so show the text instead. */
+  async copy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+  },
+  /** Offers a JSON file through the share sheet, or downloads it: "shared", "downloaded", "cancelled" or "failed". */
+  async saveFile(name, text) {
+    const file = new File([text], name, { type: "application/json" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return "shared"; }
+      catch (err) { return err.name === "AbortError" ? "cancelled" : "failed"; }
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    return "downloaded";
+  },
+};
 $("copy-backup").onclick = async () => {
   const text = JSON.stringify(state);
-  try {
-    await navigator.clipboard.writeText(text);
+  if (await Backup.copy(text)) {
     $("backup-msg").textContent = "Backup copied. Paste it into Notes to keep it safe.";
-  } catch {
+  } else {
     $("manual-copy-label").classList.remove("hidden");
     const ta = $("manual-copy");
     ta.classList.remove("hidden");
