@@ -25,8 +25,24 @@
   --on-accent: #FFFFFF;
   --danger: #A32D2D;
 }
+/* Plain card look. The app sets its colours in :root before this and its own rules after it. */
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
+header { display: flex; align-items: center; gap: 12px; margin: 8px 0 16px; }
+header img { width: 48px; height: 48px; border-radius: 12px; }
+header .icon-btn { margin-left: auto; margin-right: -8px; }
+.icon-btn { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: none; background: none; border-radius: 50%; color: var(--muted); }
+.back { border: none; background: none; padding: 8px 0; min-height: 44px; color: var(--muted); font-weight: 600; }
+h1 { font-size: 22px; margin: 0; line-height: 1.2; font-weight: 600; }
+.tagline { margin: 0; font-size: 13px; color: var(--muted); }
+h2 { font-size: 17px; margin: 0 0 12px; font-weight: 600; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+button, .btn {
+  font: inherit; font-size: 15px; border-radius: 10px; padding: 10px 14px; min-height: 44px;
+  border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer;
+}
+button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; width: 100%; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 body {
   margin: 0;
   background: var(--bg);
@@ -35,24 +51,10 @@ body {
   padding: env(safe-area-inset-top) 0 0;
 }
 main { max-width: 520px; margin: 0 auto; padding: 16px 16px calc(88px + env(safe-area-inset-bottom)); }
-header { display: flex; align-items: center; gap: 12px; margin: 8px 0 16px; }
-header img { width: 48px; height: 48px; border-radius: 12px; }
-header .icon-btn { margin-left: auto; margin-right: -8px; }
-h1 { font-size: 22px; margin: 0; line-height: 1.2; font-weight: 600; }
-.tagline { margin: 0; font-size: 13px; color: var(--muted); }
-h2 { font-size: 17px; margin: 0 0 12px; font-weight: 600; }
 h3 { font-size: 13px; margin: 20px 0 8px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .view-title { font-size: 24px; margin: 4px 0 16px; line-height: 1.25; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
 .big { font-size: 22px; font-weight: 600; line-height: 1.25; margin: 0; }
 .sub { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
-.icon-btn { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: none; background: none; border-radius: 50%; color: var(--muted); }
-.back { border: none; background: none; padding: 8px 0; min-height: 44px; color: var(--muted); font-weight: 600; }
-button, .btn {
-  font: inherit; font-size: 15px; border-radius: 10px; padding: 10px 14px; min-height: 44px;
-  border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer;
-}
-button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; width: 100%; }
 button.wide { width: 100%; }
 button.link { border: none; background: none; color: var(--muted); padding: 4px 8px; min-height: 44px; }
 button.danger { color: var(--danger); }
@@ -62,7 +64,6 @@ input, textarea, select {
 }
 textarea { min-height: 64px; resize: vertical; }
 label.field { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
-.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .row > * { flex: 1; }
 .error { color: var(--danger); font-size: 14px; margin: 6px 0 0; }
 .hidden { display: none !important; }
@@ -478,6 +479,25 @@ function currentItem(el) {
   const card = el.closest("[data-item]");
   return s && card ? { s, it: s.items[+card.dataset.item], card } : {};
 }
+// Backup helpers. The app decides what a backup holds and checks it before restoring.
+const Backup = {
+  /** Copies text to the clipboard. False means the phone didn't allow it, so show the text instead. */
+  async copy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+  },
+  /** Offers a JSON file through the share sheet, or downloads it: "shared", "downloaded", "cancelled" or "failed". */
+  async saveFile(name, text) {
+    const file = new File([text], name, { type: "application/json" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return "shared"; }
+      catch (err) { return err.name === "AbortError" ? "cancelled" : "failed"; }
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    return "downloaded";
+  },
+};
 function setMsg(t) { const m = $("backup-msg"); if (m) m.textContent = t; }
 function backupJson() { return JSON.stringify(db); }
 function restore(text) {
@@ -589,20 +609,15 @@ document.addEventListener("click", async ev => {
     }
     case "export": {
       const name = `gym-backup-${todayIso()}.json`;
-      const file = new File([backupJson()], name, { type: "application/json" });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file] }); setMsg("Backup saved."); } catch (err) { if (err.name !== "AbortError") setMsg("Couldn't share the file. Try Copy backup instead."); }
-      } else {
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(file); a.download = name; a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-        setMsg("Backup downloaded.");
-      }
+      const result = await Backup.saveFile(name, backupJson());
+      if (result === "shared") setMsg("Backup saved.");
+      else if (result === "downloaded") setMsg("Backup downloaded.");
+      else if (result === "failed") setMsg("Couldn't share the file. Try Copy backup instead.");
       break;
     }
     case "copy": {
-      try { await navigator.clipboard.writeText(backupJson()); setMsg("Backup copied. Paste it somewhere safe, such as Notes."); }
-      catch { $("manual-copy").classList.remove("hidden"); $("manual-copy-text").value = backupJson(); $("manual-copy-text").select(); }
+      if (await Backup.copy(backupJson())) setMsg("Backup copied. Paste it somewhere safe, such as Notes.");
+      else { $("manual-copy").classList.remove("hidden"); $("manual-copy-text").value = backupJson(); $("manual-copy-text").select(); }
       break;
     }
     case "restore-file": $("restore-file").click(); break;
