@@ -15,17 +15,10 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
   :root {
-    --bg: #F4EEE3;        /* sand */
-    --card: #FFFCF6;
-    --line: #E4DACA;
-    --sand: #E9DFCC;
-    --sage: #7E9C80;
-    --sage-dk: #56735A;
-    --sage-lt: #DCE6D8;
-    --ink: #2E3830;
-    --muted: #6D776D;
-    --warn: #A4643F;
-    --r: 18px;
+    /* Sand and sage colours. Include inside :root. */
+    --bg: #F4EEE3; --card: #FFFCF6; --line: #E4DACA; --sand: #E9DFCC;
+    --sage: #7E9C80; --sage-dk: #56735A; --sage-lt: #DCE6D8;
+    --ink: #2E3830; --muted: #6D776D; --warn: #A4643F; --r: 18px;
   }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
@@ -534,16 +527,34 @@
   $("tSound").onclick = () => { state.sound = !state.sound; save(); setSwitch("tSound", state.sound); };
 
   // ---------- backup ----------
+// Backup helpers. The app decides what a backup holds and checks it before restoring.
+const Backup = {
+  /** Copies text to the clipboard. False means the phone didn't allow it, so show the text instead. */
+  async copy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+  },
+  /** Offers a JSON file through the share sheet, or downloads it: "shared", "downloaded", "cancelled" or "failed". */
+  async saveFile(name, text) {
+    const file = new File([text], name, { type: "application/json" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return "shared"; }
+      catch (err) { return err.name === "AbortError" ? "cancelled" : "failed"; }
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    return "downloaded";
+  },
+};
   function backupMsg(t, err) { const m = $("backupMsg"); m.hidden = !t; m.textContent = t || ""; m.classList.toggle("err", !!err); }
   function resetBackupPanel() { $("backupOut").hidden = true; $("restoreBox").hidden = true; $("restoreText").value = ""; backupMsg(""); }
   $("copyBackup").onclick = async () => {
     const text = JSON.stringify({ app: "tresza-training", ...state });
     $("restoreBox").hidden = true;
-    try {
-      await navigator.clipboard.writeText(text);
+    if (await Backup.copy(text)) {
       $("backupOut").hidden = true;
       backupMsg(`Backup copied (${state.history.length} lessons). Paste it somewhere safe.`);
-    } catch (e) {
+    } else {
       $("backupText").value = text; $("backupOut").hidden = false; backupMsg("");
       $("backupText").focus(); $("backupText").select();
     }
