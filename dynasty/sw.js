@@ -1,31 +1,78 @@
+// Generated from packages/offline/sw.js when publishing. Do not edit the published copy.
 // Network first so updates show up straight away. Only good responses are
 // cached; on an error page (404, 5xx) or when offline, the cached copy wins.
-const CACHE = "dynasty-v1"; // per app; keep it stable once installed
-const FILES = ["./", "index.html", "parse.js", "kit.js", "teams.js", "manifest.webmanifest", "icon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png"];
+// Every app on philipmortiboy.github.io shares one CacheStorage, so this worker
+// must only ever read and clear its own caches.
+const APP = {
+  "cache": "dynasty-v1",
+  "owns": "dynasty-",
+  "files": [
+    "./",
+    "index.html",
+    "parse.js",
+    "kit.js",
+    "teams.js",
+    "manifest.webmanifest",
+    "icon.svg",
+    "apple-touch-icon.png",
+    "icon-192.png",
+    "icon-512.png"
+  ],
+  "alwaysCheck": true,
+  "sameOriginOnly": true,
+  "versioned": false
+};
+// Large files are saved per version (file?v=fingerprint): the app reads the saved
+// copy directly and only asks the network for a version it doesn't have.
+if (APP.versioned) try { importScripts("asset-versions.js"); } catch {}
+const VERSIONS = self.ASSET_VERSIONS || {};
+const versioned = f => VERSIONS[f] ? `${f}?v=${VERSIONS[f]}` : f;
+
+// Remove every saved version of a file except this one.
+async function dropOthers(cache, url) {
+  const keep = new URL(url, self.location).href;
+  for (const k of await cache.keys(keep, { ignoreSearch: true })) if (k.url !== keep) await cache.delete(k);
+}
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const cache = await caches.open(APP.cache), need = [];
+    // A large file with any saved version is left alone: the app fetches a newer one when it needs it.
+    for (const f of APP.files) if (!VERSIONS[f] || !(await cache.match(f, { ignoreSearch: true }))) need.push(versioned(f));
+    await cache.addAll(need);
+    await self.skipWaiting();
+  })());
 });
+
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil((async () => {
+    const old = (await caches.keys()).filter(k => k.startsWith(APP.owns) && k !== APP.cache);
+    await Promise.all(old.map(k => caches.delete(k)));
+    const cache = await caches.open(APP.cache);
+    for (const f in VERSIONS) if (await cache.match(versioned(f))) await dropOthers(cache, versioned(f));
+    await self.clients.claim();
+  })());
 });
+
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
-  if (new URL(e.request.url).origin !== location.origin) return; // GitHub API: always live, never cached
+  if (APP.sameOriginOnly && new URL(e.request.url).origin !== location.origin) return; // always live, never cached
   e.respondWith((async () => {
-    const cached = () => caches.match(e.request, { ignoreSearch: true });
+    const cache = await caches.open(APP.cache);
+    const cached = () => cache.match(e.request, { ignoreSearch: true });
     let res;
     try {
       // "no-cache" asks the server every time; without it GitHub Pages files can be 10 minutes old.
-      res = await fetch(e.request.url, { cache: "no-cache" });
+      res = await (APP.alwaysCheck ? fetch(e.request, { cache: "no-cache" }) : fetch(e.request));
     } catch {
       return (await cached()) || Response.error();
     }
-    if (res.ok) {
-      const copy = res.clone();
-      e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy)));
-      return res;
-    }
-    return (await cached()) || res;
+    if (!res.ok) return (await cached()) || res;
+    const copy = res.clone();
+    e.waitUntil((async () => {
+      await cache.put(e.request, copy);
+      if (APP.versioned && new URL(e.request.url).searchParams.has("v")) await dropOthers(cache, e.request.url);
+    })());
+    return res;
   })());
 });

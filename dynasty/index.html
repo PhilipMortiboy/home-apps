@@ -3,23 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light only">
-<meta name="theme-color" content="#F4EEE3">
+<title>Dynasty Log</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Dynasty Log">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#F4EEE3">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Dynasty Log</title>
 <style>
   :root {
+    /* Sand and sage colours. Include inside :root. */
     --bg: #F4EEE3; --card: #FFFCF6; --line: #E4DACA; --sand: #E9DFCC;
     --sage: #7E9C80; --sage-dk: #56735A; --sage-lt: #DCE6D8;
-    --ink: #2E3830; --muted: #6D776D; --warn: #A4643F; --win: #4E7A52; --loss: #A4643F;
+    --ink: #2E3830; --muted: #6D776D; --warn: #A4643F; --r: 18px;
+    --win: #4E7A52; --loss: #A4643F;
     --acc: #56735A; --acc-lt: #DCE6D8; --acc-ink: #FFFFFF;
-    --r: 18px;
   }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
@@ -193,9 +194,9 @@ const fileOf = id => (store.settings.path ? store.settings.path.replace(/\/$/, "
 const toJson = data => JSON.stringify(data, null, 2) + "\n";
 function scheduleSync() { clearTimeout(syncTimer); syncTimer = setTimeout(sync, 1500); paintSync(); }
 async function put(id, sha) {
-  const s = store.saves[id];
-  const res = await gh(fileOf(id), { method: "PUT", body: { message: "Update " + (s.data.title || id), content: b64(toJson(s.data)), branch: store.settings.branch || "main", sha: sha || undefined } });
-  if (res.ok) { const j = await res.json(); s.sha = j.content.sha; s.dirty = false; delete s.conflict; return true; }
+  const s = store.saves[id], sent = toJson(s.data);
+  const res = await gh(fileOf(id), { method: "PUT", body: { message: "Update " + (s.data.title || id), content: b64(sent), branch: store.settings.branch || "main", sha: sha || undefined } });
+  if (res.ok) { const j = await res.json(); s.sha = j.content.sha; s.dirty = toJson(s.data) !== sent; delete s.conflict; return true; } // still dirty if edited during the upload
   if (res.status === 409 || res.status === 422) return "conflict";
   throw new Error("GitHub said " + res.status + (res.status === 401 ? " (check the token)" : res.status === 404 ? " (check repo and token access)" : ""));
 }
@@ -219,10 +220,22 @@ async function sync() {
     for (const f of files) {
       const id = f.name.replace(/\.json$/, "");
       const local = store.saves[id];
-      if (!local) { const r = await fetchRemote(id); store.saves[id] = { data: r.data, sha: r.sha, dirty: false }; pulled++; continue; }
+      if (!local) {
+        const r = await fetchRemote(id);
+        if (store.saves[id]) { store.saves[id].conflict = r; conflicts++; } // created here during the download
+        else { store.saves[id] = { data: r.data, sha: r.sha, dirty: false }; pulled++; }
+        continue;
+      }
       if (local.sha === f.sha) continue;
-      if (!local.dirty) { const r = await fetchRemote(id); local.data = r.data; local.sha = r.sha; pulled++; continue; }
+      if (!local.dirty) {
+        const r = await fetchRemote(id);
+        if (local.dirty) { local.conflict = r; conflicts++; } // edited here during the download: keep both
+        else { local.data = r.data; local.sha = r.sha; pulled++; }
+        continue;
+      }
       if (!local.conflict || local.conflict.sha !== f.sha) { const r = await fetchRemote(id); local.conflict = r; }
+      // Same content, such as a backup restored on a new phone: nothing to choose between.
+      if (toJson(local.conflict.data) === toJson(local.data)) { local.sha = f.sha; local.dirty = false; delete local.conflict; continue; }
       conflicts++;
     }
     for (const id of Object.keys(store.saves)) {
@@ -234,9 +247,12 @@ async function sync() {
       if (r === "conflict") { s.conflict = await fetchRemote(id); conflicts++; } else pushed++;
     }
     refreshKits(); persist();
+    const waiting = Object.values(store.saves).some(s => s.dirty && !s.conflict); // edited during this sync
     syncState = conflicts ? { status: "err", msg: conflicts + " save" + (conflicts > 1 ? "s" : "") + " changed in both places" }
+      : waiting ? { status: "ok", msg: "Changes waiting to sync" }
       : { status: "ok", msg: "Synced " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) };
     if (pulled) render();
+    if (waiting) scheduleSync();
   } catch (e) {
     syncState = { status: "err", msg: e.message || "Sync failed" };
   } finally { syncing = false; paintSync(); }
@@ -1014,8 +1030,8 @@ document.addEventListener("click", async e => {
     case "bk-file": $("#bk-pick").click(); break;
     case "bk-copy": {
       const text = backupText();
-      try { await navigator.clipboard.writeText(text); toast("Backup copied"); }
-      catch (err) { $("#bk-area").classList.remove("hidden"); $("#bk-text").value = text; $("#bk-text").select(); toast("Select all and copy"); }
+      if (await Backup.copy(text)) toast("Backup copied");
+      else { $("#bk-area").classList.remove("hidden"); $("#bk-text").value = text; $("#bk-text").select(); toast("Select all and copy"); }
       break;
     }
     case "bk-show": $("#bk-area").classList.remove("hidden"); $("#bk-text").value = ""; $("#bk-text").focus(); break;
@@ -1033,8 +1049,12 @@ document.addEventListener("change", async e => {
   await restoreBackup(text);
 });
 
-// Same as packages/backup in the apps repository.
+// Backup helpers. The app decides what a backup holds and checks it before restoring.
 const Backup = {
+  /** Copies text to the clipboard. False means the phone didn't allow it, so show the text instead. */
+  async copy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+  },
   /** Offers a JSON file through the share sheet, or downloads it: "shared", "downloaded", "cancelled" or "failed". */
   async saveFile(name, text) {
     const file = new File([text], name, { type: "application/json" });
@@ -1048,7 +1068,6 @@ const Backup = {
     return "downloaded";
   },
 };
-
 render();
 if (ghOk()) sync();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && ghOk()) sync(); });
